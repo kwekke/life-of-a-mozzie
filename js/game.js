@@ -91,6 +91,7 @@
     $('final').textContent = s.toLocaleString(); const rec = !G.debug && s > best; if (rec) { best = s; try { localStorage.setItem('mozzie-best', s); } catch { } } showBest();
     $('rank').textContent = RANKS.filter(r => s >= r[0]).pop()[1] + (rec ? ' New best score.' : best ? ` Your best is ${best.toLocaleString()}.` : '');
     $('s-blood').textContent = G.blood.toFixed(1) + ' µl'; $('s-bites').textContent = G.bites; $('s-dodge').textContent = G.dodged; $('s-time').textContent = `${Math.floor(G.time / 60)}:${String(Math.floor(G.time % 60)).padStart(2, '0')}`; $('again').focus({ preventScroll: true });
+    G.onOver?.();
   };
   $('play').onclick = $('again').onclick = begin; $('resume').onclick = resume; $('mute').onclick = () => { const o = !sound.off; sound.mute(o); $('mute').textContent = o ? 'Sound off' : 'Sound on'; $('mute').setAttribute('aria-pressed', o); };
 

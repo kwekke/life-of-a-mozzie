@@ -20,5 +20,10 @@ Add `?debug` to the address, for example https://kwekke.github.io/life-of-a-mozz
 - start a golden moment (dozing, or on the phone) or a hunt (bare hands, newspaper, mozzie bat, repellent) straight away in a new run
 - choose the score and blood that every run starts with
 - turn on "Can't be killed"
+- clear the achievements earned in test runs, to earn them again
 
 The settings are remembered in that browser, only apply while `?debug` is in the address, and never count toward your best score. To change a feature's score for everyone, edit its `from` value in `js/config.js`.
+
+## Achievements
+
+Players find these by playing: a toast appears when one is earned, and the end screen lists all the ones they have earned, with the new ones marked. They are listed in `js/achievements.js`, with notes at the top on how to add one. Test runs in debug mode keep a separate list, so they never fill in the real one.

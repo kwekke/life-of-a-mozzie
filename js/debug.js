@@ -35,6 +35,7 @@ if (/[?&#]debug\b/.test(location.search + location.hash)) {
     row('Score', number('Starting score', 1000, () => opt.score, v => { opt.score = v || 0; })),
     row('Blood, µl', number('Starting blood', 5, () => opt.blood, v => { opt.blood = v || 0; })),
     el('p', { textContent: `More blood makes the family angrier. Rackets come out above ${TUNE.racketFrom * TUNE.fullAnger} µl, and they are at their worst from ${TUNE.fullAnger} µl.` }),
+    row('Achievements from test runs', button('Clear', () => G.forgetAchievements())),
     el('label', {}, safe, "Can't be killed"),
     el('footer', {}, button('Start new run', begin, 'main'), button('Use in this run', () => { apply(); open(false); resume(); }, 'running'), button('Back to normal', () => { opt = { ...NORMAL, from: {} }; save(); show(); }))
   );
