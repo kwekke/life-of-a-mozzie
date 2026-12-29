@@ -17,6 +17,8 @@ class Mosquito {
     b.traverse(o => { o.frustumCulled = false; });
   }
 
+  get full() { return Math.min(1, this.belly / TUNE.fullBelly); }
+
   forward() { return V(0, 0, -1).applyEuler(new THREE.Euler(this.pitch, this.yaw, 0, 'YXZ')); }
 
   update(dt, I, G) {
@@ -32,7 +34,7 @@ class Mosquito {
     const T = TUNE, f = this.forward(), r = V(Math.cos(this.yaw), 0, -Math.sin(this.yaw)), a = f.multiplyScalar(I.fwd).addScaledVector(r, I.side).add(V(0, I.up, 0)); if (a.length() > 1) a.normalize();
     // Moving air carries you with it: slower against it, faster along it, sideways across it
     const w = windAt(G.room.winds, this.pos, this.wind); if (!this.landed) this.vel.addScaledVector(I.glide ? V(w.x, 0, w.z) : w, dt * (I.glide ? .7 : T.drag)); if (w.length() > .6 && a.dot(w) < -.3) G.first('wind', 'Headwind! Go around it, or ride it');
-    if (I.glide) { this.vel.multiplyScalar(Math.exp(-dt * .7)); if (!this.landed) this.vel.y = lerp(this.vel.y, w.y - T.glideSink, 1 - Math.exp(-dt * 3)); this.vel.addScaledVector(V(a.x, 0, a.z), dt * .6); } else { if (this.landed) { this.landed = false; if (a.length() < .1) this.vel.addScaledVector(this.wallN, .25); } this.vel.addScaledVector(a, T.accel * dt).multiplyScalar(Math.exp(-dt * T.drag)); }
+    if (I.glide) { this.vel.multiplyScalar(Math.exp(-dt * .7)); if (!this.landed) this.vel.y = lerp(this.vel.y, w.y - T.glideSink, 1 - Math.exp(-dt * 3)); this.vel.addScaledVector(V(a.x, 0, a.z), dt * .6); } else { if (this.landed) { this.landed = false; if (a.length() < .1) this.vel.addScaledVector(this.wallN, .25); } this.vel.addScaledVector(a, T.accel * (1 - T.bellySlow * this.full) * dt).multiplyScalar(Math.exp(-dt * T.drag)); }
     if (this.landed) this.vel.set(0, 0, 0);
     // Disoriented by coil smoke: you veer off, and your heading wanders
     else if (this.smoke > .05) { const k = this.smoke * dt, t = this.t; this.vel.add(V(Math.sin(t * 1.3) * 2.6 * k, Math.sin(t * 1.9 + 1) * 1.7 * k, Math.cos(t * 1.1) * 2.6 * k)); this.yaw += Math.sin(t * .8) * .55 * k; this.pitch = clamp(this.pitch + Math.sin(t * 1.05 + 2) * .25 * k, -1.45, 1.45); }
@@ -44,7 +46,7 @@ class Mosquito {
     for (const b of G.room.boxes) { const c = p.clone().clamp(b.min, b.max), d = p.clone().sub(c), L = d.length(); if (L > 1e-6) { if (L < R) { d.divideScalar(L); p.copy(c).addScaledVector(d, R); hit = d; } } else { let m = 1e9, n = null; for (const x of ['x', 'y', 'z']) for (const s of [-1, 1]) { const q = s < 0 ? p[x] - b.min[x] : b.max[x] - p[x]; if (q < m) { m = q; n = V(); n[x] = s; } } p.addScaledVector(n, m + R); hit = n; } }
     for (const q of G.people) for (const z of q.zones) { const u = zoneProbe(z, p); if (u.d < R) { const n = u.n.clone().transformDirection(z.g.matrixWorld); p.addScaledVector(n, R - u.d); const vn = this.vel.dot(n); if (vn < 0) this.vel.addScaledVector(n, -vn); } }
     if (hit) { const vn = this.vel.dot(hit); if (vn < 0) this.vel.addScaledVector(hit, -vn); this.wallN = hit; if (I.glide && !this.landed) { this.landed = true; G.first('land', 'Landed. You are silent here.'); } }
-    const flap = I.glide || this.landed ? 0 : .38 + .62 * clamp(this.vel.length() / 1.4, 0, 1); this.loud = lerp(this.loud, flap, 1 - Math.exp(-dt * 12));
+    const flap = I.glide || this.landed ? 0 : (.38 + .62 * clamp(this.vel.length() / 1.4, 0, 1)) * (1 + T.bellyLoud * this.full); this.loud = lerp(this.loud, flap, 1 - Math.exp(-dt * 12));
   }
 
   land(q) {

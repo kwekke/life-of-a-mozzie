@@ -21,7 +21,11 @@ const TUNE = {
   // wind from the fans in metres per second, at its strongest. You fly at about 1.6, so more than that cannot be beaten head on
   standWind: 1.9, ceilingWind: 1.25,
   // biting
-  biteRange: 0.1, suckRate: 1.0, zoneBlood: 4, zoneRefill: 50, pointsPerUl: 100,
+  biteRange: 0.1, suckRate: 1.0, zoneBlood: 4, zoneRefill: 50, pointsPerUl: 75,
+  // riskier bites (js/risk.js): what each adds to the score multiplier
+  sipGrow: 0.4, sipMax: 1.5, comboStep: 0.25, comboMax: 2, comboTime: 6, comboSip: 0.8,
+  // a full belly, in microlitres, and how much slower and louder it makes you
+  fullBelly: 45, bellySlow: 0.25, bellyLoud: 0.35,
   // suspicion, in points per second out of 100
   noise: 27, noiseRange: 0.55, sight: 9, suckBase: 5, suckGrow: 4.5, calmDown: 6,
   attackAt: 70, huntAt: 98, giveUpAt: 42,

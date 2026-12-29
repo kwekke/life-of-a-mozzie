@@ -47,23 +47,25 @@ class Person {
       for (let i = 0; i < n; i++) { const t = rnd(.95, .08), a = rnd(6.283), R = r(t); q.position.set(Math.cos(a) * (R + .004), t * len, Math.sin(a) * (R + .004)); q.quaternion.setFromUnitVectors(UP, V(Math.cos(a), 1.3 + rnd(.8), Math.sin(a)).normalize()); q.updateMatrix(); h.setMatrixAt(i, q.matrix); }
       g.add(h);
     }
-    const z = { name, person: this, g, len, r, skin: !o.cloth, from: o.cover ? o.cover + .05 : 0, blood: TUNE.zoneBlood, itch: o.itch || 1, wide: o.wide || 1, deep: o.deep || 1, side: o.side || 0 };
+    const z = { name, person: this, g, len, r, skin: !o.cloth, from: o.cover ? o.cover + .05 : 0, blood: TUNE.zoneBlood, itch: spotOf(name).itch, wide: o.wide || 1, deep: o.deep || 1, side: o.side || 0 };
     this.zones.push(z); return z;
   }
 
   build(L) {
     const s = L.sleeve, b = L.belly;
     this.torso = this.limb('back', .4, .125, .1, .022 + b, { cloth: this.top, wide: 1.3, deep: .92 });
-    this.hips = this.limb('hips', .2, .1, .1, 0, { cloth: this.shorts }); this.neck = this.limb('neck', .1, .056, .052, 0, { itch: 1.35 });
+    this.hips = this.limb('hips', .2, .1, .1, 0, { cloth: this.shorts }); this.neck = this.limb('neck', .1, .056, .052, 0);
     this.arms = []; this.legs = [];
     for (const side of [-1, 1]) {
       const n = side < 0 ? 'right' : 'left';
       const up = this.limb(n + ' upper arm', .27, .05, .038, .004, { side, cover: s, coverMat: this.top });
-      const lo = this.limb(n + ' forearm', .235, .039, .026, .005, { side, itch: .95, hairs: L.hairs });
+      const lo = this.limb(n + ' forearm', .235, .039, .026, .005, { side, hairs: L.hairs });
       const h = this.hand(side); this.arms.push({ side, up, lo, hand: h, pos: V(), swing: 0 });
-      const th = this.limb(n + ' thigh', .42, .078, .056, .004, { side, cover: .72, coverMat: this.shorts, itch: .9 });
-      const sh = this.limb(n + ' calf', .4, .05, .034, .014, { side, itch: .75, hairs: L.hairs });
-      const ft = this.limb(n + ' foot', .15, .036, .03, .004, { side, itch: .6 });
+      const th = this.limb(n + ' thigh', .42, .078, .056, .004, { side, cover: .72, coverMat: this.shorts });
+      const sh = this.limb(n + ' calf', .4, .05, .034, .014, { side, hairs: L.hairs });
+      // The ankle is the thin end of the calf, a hair wider so it wins there
+      const an = new THREE.Group(); an.position.y = .31; sh.g.add(an); this.zones.push({ ...sh, name: n + ' ankle', g: an, len: .09, r: t => sh.r(.775 + .225 * t) + .002, itch: spotOf('ankle').itch });
+      const ft = this.limb(n + ' foot', .15, .036, .03, .004, { side });
       for (let i = 0; i < 5; i++) { const t = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 10), this.skin); t.scale.set(.0095 - i * .0008, .02, .0095); t.position.set((i - 2) * .0135 * -side, .186 - i * .005, -.006); t.castShadow = true; ft.g.add(t); }
       this.legs.push({ side, th, sh, ft });
     }
@@ -112,7 +114,10 @@ class Person {
     if (L.hair === 'perm') for (let i = 0; i < 420; i++) { const v = V(rnd(1, -1), rnd(1, -.45), rnd(1, -1)).normalize(); if (v.z > .25 && v.y < .55 || Math.abs(v.x) > .8 && v.z > -.1 && v.y < .2) continue; const r = rnd(.024, .016); put(ball, hairM, v.x * .087, v.y * .122 + .004, v.z * .1, r, r, r); }
     if (L.glasses) { const f = mat('#2a2320', { roughness: .3 }); for (const s of [-1, 1]) { put(new THREE.TorusGeometry(.021, .0019, 8, 28), f, s * .029, .014, .095); const a = put(new THREE.CylinderGeometry(.0016, .0016, .1, 6), f, s * .067, .018, .046); a.rotation.x = Math.PI / 2; a.rotation.z = s * -.35; } put(new THREE.CylinderGeometry(.0017, .0017, .017, 6), f, 0, .017, .096).rotation.z = Math.PI / 2; }
     // Head as a bite zone
-    const hz = { name: 'cheek', person: this, g, len: .07, r: () => .083, off: -.04, skin: true, from: 0, blood: TUNE.zoneBlood, itch: 1.5, wide: .95, deep: 1.08, side: 0 }; this.zones.push(hz);
+    const hz = { name: 'cheek', person: this, g, len: .07, r: () => .083, off: -.04, skin: true, from: 0, blood: TUNE.zoneBlood, itch: spotOf('cheek').itch, wide: .95, deep: 1.08, side: 0 }; this.zones.push(hz);
+    // Small, risky spots that stick out of it
+    const knob = (name, r, x, y, z) => { const o = new THREE.Group(); o.position.set(x, y, z); g.add(o); this.zones.push({ name, person: this, g: o, len: .001, r: () => r, skin: true, from: 0, blood: TUNE.zoneBlood, itch: spotOf(name).itch, wide: 1, deep: 1, side: 0 }); };
+    knob('nose', .018, 0, -.016, .092); for (const s of [-1, 1]) knob(s < 0 ? 'right ear' : 'left ear', .021, s * .08, .003, -.004);
   }
 
   reset() {

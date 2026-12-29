@@ -74,14 +74,14 @@
   const G = {
     level, room, people, mosquito: m, sound, say, toast, time: 0, anger: 0, points: 0, blood: 0, bites: 0, dodged: 0, mult: 1, shake: 0,
     first(k, s) { if (!told[k]) { told[k] = 1; toast(s, 3); } },
-    drink(q, p) { G.blood += q; G.mult = 1 + p.sus / 50; G.points += q * TUNE.pointsPerUl * G.mult; m.belly = G.blood; G.anger = Math.min(1, G.blood / TUNE.fullAnger); },
-    bitten(z, taken, dry) { G.bites++; sound.note(dry ? 660 : 520); toast(dry ? `${z.person.name}'s ${z.name} is dry. Try another spot` : `+${taken.toFixed(1)} µl from ${z.person.name}'s ${z.name}`, 1.8); },
+    drink(q, p) { G.blood += q; G.mult = Risk.mult(G, p); const pts = q * TUNE.pointsPerUl * G.mult; G.points += pts; Risk.sip(G, pts); m.belly = G.blood; G.anger = Math.min(1, G.blood / TUNE.fullAnger); if (m.full > .4) G.first('belly', 'Getting heavy. You are slower and louder'); },
+    bitten(z, taken, dry) { G.bites++; sound.note(dry ? 660 : 520); toast(dry ? `+${Math.round(m.latch.earned).toLocaleString()}. ${z.person.name}'s ${z.name} is dry now` : `+${Math.round(m.latch.earned).toLocaleString()} from ${z.person.name}'s ${z.name}`, 1.8); },
     missed(p, A) { const d = A.target.distanceTo(m.pos); sound.slap(d < .5 ? .4 : 0); if (m.dead) return; if (d < .75) { const n = m.pos.clone().sub(A.target); if (n.lengthSq() < 1e-6) n.set(0, 1, 0); if (!m.latch) m.vel.addScaledVector(n.normalize(), 1.1 * (1 - d / .75)); m.dizzy = Math.max(m.dizzy, .4 * (1 - d / .75)); G.dodged++; const b = Math.round(150 * (1 - d / .75) + 25); G.points += b; toast(`Dodged! +${b}`, 1.2); } say(p, 'miss'); },
     kill(p, A) { if (m.dead) return; m.dead = true; G.killer = p; G.how = p.racketOut ? 'zap' : m.latch ? 'bite' : A.clap ? 'clap' : 'air'; G.where = m.latch && m.latch.zone.name; m.sucking = false; m.latch = null; m.vel.set(0, -.2, 0); deadT = 0; sound.slap(1); if (p.racketOut) sound.zap(); say(p, 'kill', true); $('flash').style.background = p.racketOut ? '#cfe8ff' : '#fff'; if (!calm) $('flash').style.opacity = .85; }
   };
   let deadT = 0;
   const RANKS = [[0, 'Wriggler. Barely out of the plant dish.'], [500, 'Void deck visitor. They will scratch once and forget you.'], [1500, 'Corridor regular. Somebody is buying a coil tomorrow.'], [3500, 'Neighbourhood problem. The Town Council has your description.'], [7000, 'Block 418 legend. Eggs in every flower pot.'], [12000, 'Public health matter. There are banners about you.'], [20000, 'Coil-proof. Auntie wants a stronger brand.']];
-  const reset = () => { m.reset(level.spawn); people.forEach(p => p.reset()); hazards.forEach(h => h.reset()); Object.assign(G, { time: 0, anger: 0, points: 0, blood: 0, bites: 0, dodged: 0, mult: 1 }); bubs.forEach(b => b.t = 0); $('flash').style.opacity = 0; };
+  const reset = () => { m.reset(level.spawn); people.forEach(p => p.reset()); hazards.forEach(h => h.reset()); Object.assign(G, { time: 0, anger: 0, points: 0, blood: 0, bites: 0, dodged: 0, mult: 1 }); Risk.reset(G); bubs.forEach(b => b.t = 0); $('flash').style.opacity = 0; };
   const begin = () => { sound.start(); sound.note(520, .15); setTimeout(() => sound.note(780, .25), 110); sideways(); reset(); G.onStart?.(); setMode('play'); document.activeElement?.blur(); grab(); toast('Find some bare skin', 3); };
   const pause = () => { if (mode !== 'play') return; setMode('paused'); mouseBite = false; };
   const resume = () => { sound.start(); setMode('play'); document.activeElement?.blur(); grab(); };
@@ -99,7 +99,7 @@
     clock += dt; room.update(dt, clock);
     if (mode === 'play') {
       G.time += dt;
-      if (!m.dead) { readInput(); m.update(dt, I, G); }
+      if (!m.dead) { readInput(); m.update(dt, I, G); Risk.update(dt, G); }
       else { deadT += dt; m.vel.y -= dt * 3; m.pos.addScaledVector(m.vel, dt); m.pos.y = Math.max(.03, m.pos.y); m.dizzy = 1; m.pitch = lerp(m.pitch, 1.1, dt * 2); m.loud = 0; m.look(dt, I); cam.rotation.z += deadT * 1.4; if (deadT > 1.5) finish(); }
       people.forEach(p => p.think(dt, G)); hazards.forEach(h => h.update(dt, m, G));
     } else if (mode === 'menu') { people.forEach(p => { p.t += dt; p.moving = 0; p.pose(dt); }); const a = Math.sin(clock * .12) * .16; cam.position.set(1.0 + a, 1.6, .75); cam.rotation.set(-.27, .95 + a * .5, 0, 'YXZ'); }
@@ -107,10 +107,11 @@
   }
   function hud(dt) {
     m.body.visible = mode !== 'menu'; $('pts').textContent = Math.round(G.points).toLocaleString(); $('mult').textContent = m.sucking ? '×' + G.mult.toFixed(1) : '';
+    $('combo').classList.toggle('on', G.combo > 1); if (G.combo > 1) $('combo-n').textContent = `Combo ${G.combo}`; $('combo-t').style.transform = `scaleX(${clamp(G.comboLeft / TUNE.comboTime, 0, 1)})`;
     people.forEach((p, i) => { const w = rows[i]; w.i.style.transform = `scaleX(${p.sus / 100})`; w.r.className = p.attack || p.sus >= TUNE.attackAt ? 'hot' : p.sus >= 40 ? 'mid' : ''; if (w.s.textContent !== p.state) w.s.textContent = p.state; });
     const L = m.latch, z = L ? L.zone : m.target && m.target.zone, dry = z && !L && z.blood <= .5; $('aim').classList.toggle('on', !!z && !m.dead); if (z) $('aim').style.setProperty('--p', z.blood / TUNE.zoneBlood * 100 + '%');
-    $('hint').textContent = m.dead || !z ? '' : L ? 'Let go to escape' : dry ? `${z.person.name}'s ${z.name} needs time to refill` : `Hold to bite ${z.person.name}'s ${z.name}`;
-    $('buzzbar').style.transform = `scaleX(${m.loud})`; $('buzzword').textContent = m.landed ? 'Resting, silent' : m.latch ? 'Biting' : m.loud < .1 ? 'Gliding, silent' : 'Buzzing'; if ((toastT -= dt) < 0) $('toast').classList.remove('on');
+    $('hint').textContent = m.dead || !z ? '' : L ? 'Let go to escape' : dry ? `${z.person.name}'s ${z.name} needs time to refill` : `Hold to bite ${z.person.name}'s ${z.name}, ×${spotOf(z.name).worth}`;
+    $('buzzbar').style.transform = `scaleX(${Math.min(1, m.loud)})`; $('buzzword').textContent = m.landed ? 'Resting, silent' : m.latch ? 'Biting' : m.loud < .1 ? 'Gliding, silent' : 'Buzzing'; if (m.full >= .2) $('buzzword').textContent += `, ${Math.round(m.full * 100)}% full`; if ((toastT -= dt) < 0) $('toast').classList.remove('on');
     // Warn about the closest incoming swat, from the side it comes from
     let w = 0; for (const p of people) if (p.attack && p.attack.t < p.attack.wind + TUNE.strike && !m.dead) { const near = clamp(1.4 - p.attack.target.distanceTo(m.pos), 0, 1); w = Math.max(w, near * (.35 + .65 * p.attack.t / p.attack.wind)); const a = p.arms.find(a => a.side === p.attack.side).hand.getWorldPosition(v3); cam.worldToLocal(a); const s = Math.hypot(a.x, a.y) || 1; $('danger').style.setProperty('--dx', 50 - a.x / s * 38 + '%'); $('danger').style.setProperty('--dy', 50 + a.y / s * 38 + '%'); } $('danger').style.opacity = w;
     const f = +$('flash').style.opacity; if (f > 0) $('flash').style.opacity = Math.max(0, f - dt * 3.5);
