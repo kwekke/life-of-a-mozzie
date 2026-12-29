@@ -1,5 +1,5 @@
 // The mosquito coil: someone fetches it at a set score, puts it on the floor and lights it.
-// Its smoke makes the mosquito drunk: mosquito.smoke (0 to 1) bends the view and pulls the controls about.
+// Its smoke disorients the mosquito: mosquito.smoke (0 to 1) bends the view and pulls the controls about.
 class MosquitoCoil {
   // o: {by: who lights it, from: score, spot: where it burns, stand: where they stand to put it down}
   constructor(scene, o) {
@@ -31,7 +31,7 @@ class MosquitoCoil {
     } else if (this.who && this.age < 0) this.carry();
     if (this.age >= 0) this.age += dt;
     const want = m.dead ? 0 : this.at(m.pos); m.smoke = lerp(m.smoke, want, 1 - Math.exp(-dt * (want > m.smoke ? .9 : .45)));
-    if (!this.warned && m.smoke > .35) { this.warned = true; G.toast('The smoke is making you drunk', 3); }
+    if (!this.warned && m.smoke > .35) { this.warned = true; G.toast('The smoke is throwing you off course', 3); }
     if (this.age >= 0) this.drift(G);
   }
 

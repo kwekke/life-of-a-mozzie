@@ -32,7 +32,7 @@ class Mosquito {
     const T = TUNE, f = this.forward(), r = V(Math.cos(this.yaw), 0, -Math.sin(this.yaw)), a = f.multiplyScalar(I.fwd).addScaledVector(r, I.side).add(V(0, I.up, 0)); if (a.length() > 1) a.normalize();
     if (I.glide) { this.vel.multiplyScalar(Math.exp(-dt * .7)); if (!this.landed) this.vel.y = lerp(this.vel.y, -T.glideSink, 1 - Math.exp(-dt * 3)); this.vel.addScaledVector(V(a.x, 0, a.z), dt * .6); } else { if (this.landed) { this.landed = false; if (a.length() < .1) this.vel.addScaledVector(this.wallN, .25); } this.vel.addScaledVector(a, T.accel * dt).multiplyScalar(Math.exp(-dt * T.drag)); }
     if (this.landed) this.vel.set(0, 0, 0);
-    // Drunk on coil smoke: you veer off, and your heading wanders
+    // Disoriented by coil smoke: you veer off, and your heading wanders
     else if (this.smoke > .05) { const k = this.smoke * dt, t = this.t; this.vel.add(V(Math.sin(t * 1.3) * 2.6 * k, Math.sin(t * 1.9 + 1) * 1.7 * k, Math.cos(t * 1.1) * 2.6 * k)); this.yaw += Math.sin(t * .8) * .55 * k; this.pitch = clamp(this.pitch + Math.sin(t * 1.05 + 2) * .25 * k, -1.45, 1.45); }
     // Ceiling fan
     for (const F of G.room.fans) { const dx = this.pos.x - F.x, dz = this.pos.z - F.z, D = Math.hypot(dx, dz); if (D < F.r * 1.15 && this.pos.y < F.y) this.vel.y -= dt * 3.2 * (1 - D / (F.r * 1.3)) * (this.pos.y / F.y); if (D < F.r && D > .1 && Math.abs(this.pos.y - F.y) < .05 && this.lock < 0) { this.vel.set(-dz / D * 2.2, -1.2, dx / D * 2.2); this.dizzy = .9; this.lock = .5; G.sound.slap(.1); G.toast('The fan caught you'); } }
