@@ -15,7 +15,7 @@ class MosquitoCoil {
     this.reset();
   }
 
-  reset() { this.age = -1; this.who = null; this.warned = false; this.t = 0; this.group.visible = false; this.ember.visible = false; this.puffs.forEach(s => s.visible = false); }
+  reset() { this.age = -1; this.who = null; this.t = 0; this.group.visible = false; this.ember.visible = false; this.puffs.forEach(s => s.visible = false); }
 
   // Middle of the plume at a height. It leans further, and wanders more, the higher it gets
   plume(y) { const h = y / 2.6, t = this.t; return [this.spot.x + (.25 + Math.sin(t * .13) * .9) * h, this.spot.z + (.7 + Math.sin(t * .19 + 1) * .6) * h]; }
@@ -31,7 +31,6 @@ class MosquitoCoil {
     } else if (this.who && this.age < 0) this.carry();
     if (this.age >= 0) this.age += dt;
     const want = m.dead ? 0 : this.at(m.pos); m.smoke = lerp(m.smoke, want, 1 - Math.exp(-dt * (want > m.smoke ? .9 : .45)));
-    if (!this.warned && m.smoke > .35) { this.warned = true; G.toast("Can't fly straight! Get out of the smoke", 3); }
     if (this.age >= 0) this.drift(G);
   }
 
