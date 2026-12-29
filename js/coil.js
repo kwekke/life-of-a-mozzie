@@ -38,6 +38,7 @@ class MosquitoCoil {
 
   light(G) {
     this.age = 0; this.group.position.set(this.spot.x, 0, this.spot.z); this.ember.visible = true; this.puffs.forEach(s => s.visible = true);
+    G.earn('coil');
     G.sound.strike(); G.say(this.who, 'coilLit', true); G.toast(`${this.by} lit a mosquito coil. Keep out of the smoke`, 3.5);
   }
 
