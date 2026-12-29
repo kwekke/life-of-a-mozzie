@@ -30,7 +30,7 @@ if (/[?&#]debug\b/.test(location.search + location.hash)) {
   const panel = el('section', { id: 'debug' },
     el('header', {}, el('h2', { textContent: 'Debug' }), button('Close', () => open(false))),
     el('h3', { textContent: 'Features that start at a score' }),
-    ...features.map(f => row(f.name, number(`${f.name} starts at`, 1000, () => f.h.from, v => { opt.from[f.name] = isNaN(v) ? f.normal : v; }), button('Test it', () => { opt.score = f.h.from; save(); begin(); }, 'main'))),
+    ...features.flatMap(f => [row(f.name, number(`${f.name} starts at`, 1000, () => f.h.from, v => { opt.from[f.name] = isNaN(v) ? f.normal : v; }), button('Test it', () => { opt.score = f.h.from; save(); begin(); }, 'main')), ...(f.h.tries ? [el('div', { className: 'tries' }, ...f.h.tries.map(t => button(t.label, () => { begin(); t.run(G); })))] : [])]),
     el('h3', { textContent: 'Every run starts with' }),
     row('Score', number('Starting score', 1000, () => opt.score, v => { opt.score = v || 0; })),
     row('Blood, µl', number('Starting blood', 5, () => opt.blood, v => { opt.blood = v || 0; })),

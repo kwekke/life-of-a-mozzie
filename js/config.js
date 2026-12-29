@@ -6,12 +6,16 @@ const LEVELS = [
     build: scene => buildLivingRoom(scene), // returns {boxes, walk, fans, update}
     spawn: { x: -0.3, y: 2.0, z: 1.9, yaw: 0.35 },
     people: [
-      { name: 'Uncle', look: 'uncle', scale: 1, seat: { x: -2.3, z: -0.35, y: 0.42, yaw: Math.PI / 2 }, stand: { x: -1.5, z: -0.35 }, racket: true },
-      { name: 'Auntie', look: 'auntie', scale: 0.94, seat: { x: 1.35, z: 1.2, y: 0.44, yaw: 0 }, stand: { x: 1.35, z: 0.7 }, racket: true },
-      { name: 'Ah Boy', look: 'boy', scale: 0.8, seat: { x: 0.5, z: -1.85, y: 0.36, yaw: 0.5 }, stand: { x: 0.5, z: -1.3 }, racket: false }
+      { name: 'Uncle', look: 'uncle', scale: 1, seat: { x: -2.3, z: -0.35, y: 0.42, yaw: Math.PI / 2 }, stand: { x: -1.5, z: -0.35 }, racket: true, golden: ['doze'], hunts: ['hand', 'newspaper', 'racket'] },
+      { name: 'Auntie', look: 'auntie', scale: 0.94, seat: { x: 1.35, z: 1.2, y: 0.44, yaw: 0 }, stand: { x: 1.35, z: 0.7 }, racket: true, golden: ['doze', 'phone'], hunts: ['hand', 'racket', 'spray'] },
+      { name: 'Ah Boy', look: 'boy', scale: 0.8, seat: { x: 0.5, z: -1.85, y: 0.36, yaw: 0.5 }, stand: { x: 0.5, z: -1.3 }, racket: false, golden: ['phone'], hunts: ['hand', 'newspaper'] }
     ],
     // Things that turn up during a run. Each has reset() and update(dt, mosquito, game).
-    hazards: scene => [new MosquitoCoil(scene, { name: 'Mosquito coil', by: 'Auntie', from: 20000, spot: { x: -0.6, z: -1.65 }, stand: { x: -0.6, z: -1.2 } })]
+    hazards: scene => [
+      new MosquitoCoil(scene, { name: 'Mosquito coil', by: 'Auntie', from: 20000, spot: { x: -0.6, z: -1.65 }, stand: { x: -0.6, z: -1.2 } }),
+      new GoldenMoments(scene, { name: 'Golden moments', from: 500, first: 12, every: [28, 45], lasts: 14 }),
+      new Hunts(scene, { name: 'Hunts', from: 2500, first: 8, every: [40, 60], lasts: 20 })
+    ]
   }
 ];
 
@@ -30,12 +34,32 @@ const TUNE = {
   noise: 27, noiseRange: 0.55, sight: 9, suckBase: 5, suckGrow: 4.5, calmDown: 6,
   attackAt: 70, huntAt: 98, giveUpAt: 42,
   // swatting
-  windup: 0.72, windupHard: 0.46, lock: 0.12, strike: 0.1, killRadius: 0.115, racketRadius: 0.15,
+  windup: 0.72, windupHard: 0.46, lock: 0.12, strike: 0.1, killRadius: 0.115,
   // litres of patience: total blood at which the household is at its worst
   fullAnger: 45, racketFrom: 0.3
 };
 
+// Golden moments: how much of the usual noise, sight and itch gets through, and what the blood is worth
+const GOLDEN = {
+  doze: { label: 'Dozing', starts: 'dozed off', state: 'dozing', hear: .3, see: 0, itch: .5, worth: 2 },
+  phone: { label: 'On the phone', starts: 'is glued to the phone', state: 'on the phone', hear: .45, see: .2, itch: .6, worth: 2 }
+};
+
+// What people hunt with. from: score before it turns up in a hunt. reach is added to the arm, tip is where along it the hit lands
+const WEAPONS = {
+  hand: { label: 'Bare hands', from: 0, line: 'hunt', starts: 'is coming for you', state: 'hunting' },
+  newspaper: { label: 'Newspaper', from: 0, line: 'newspaper', starts: 'rolled up a newspaper', state: 'has a newspaper', reach: .24, radius: .135, tip: .27, how: 'paper' },
+  racket: { label: 'Mozzie bat', from: 6000, line: 'racket', starts: 'has the mozzie bat', state: 'has the bat', reach: .27, radius: .15, tip: .27, how: 'zap' },
+  spray: { label: 'Repellent', from: 9000, line: 'spray', starts: 'has the repellent. Stay out of the mist', state: 'has repellent', range: 1.7, windup: .65, burst: 1.1, rest: 2.4, strength: 1.1 }
+};
+
 const LINES = {
+  doze: ['Zzz...', 'I just close my eyes a while...'],
+  phone: ['Wah, this one damn funny.', 'Wait, wait, last one.'],
+  woken: ['Huh? What? Who?', 'Eh! Something bite me!'],
+  goldenOver: ['Eh, what time already?', 'Okay, enough.'],
+  newspaper: ['Newspaper also can kill you.', "Yesterday's paper, today's weapon."],
+  spray: ['Come, come. I spray you.', 'Everybody close your mouth ah.'],
   notice: ['Eh, got mosquito ah?', 'You hear that or not?', 'Something buzzing sia.', 'Aiyoh, who never close the window?'],
   bite: ['Why so itchy ah?', 'Alamak, itchy!', 'Eh? Something poke me.'],
   hunt: ['Stand up, stand up. I settle.', 'Tonight you die, mosquito.', 'Nobody move!'],
