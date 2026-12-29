@@ -31,7 +31,7 @@ class MosquitoCoil {
     } else if (this.who && this.age < 0) this.carry();
     if (this.age >= 0) this.age += dt;
     const want = m.dead ? 0 : this.at(m.pos); m.smoke = lerp(m.smoke, want, 1 - Math.exp(-dt * (want > m.smoke ? .9 : .45)));
-    if (!this.warned && m.smoke > .35) { this.warned = true; G.toast('The smoke is throwing you off course', 3); }
+    if (!this.warned && m.smoke > .35) { this.warned = true; G.toast("Can't fly straight! Get out of the smoke", 3); }
     if (this.age >= 0) this.drift(G);
   }
 
