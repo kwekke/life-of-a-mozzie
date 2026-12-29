@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mozzie</title>
+<meta name="claude:search" content="Mozzie, a first-person 3D browser game. You play a mosquito in a Singapore HDB living room at night: fly around, bite the family for blood and points, keep your buzzing quiet, and dodge their swats. Stealth arcade game with a warm evening look and a score screen.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Passion+One:wght@400;700;900&family=Figtree:wght@500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="menu">
+<canvas id="view"></canvas>
+<div id="danger"></div><div id="flash"></div>
+<div id="bubbles"></div>
+
+<div id="hud">
+  <div id="score"><b id="pts">0</b><span id="mult"></span></div>
+  <div id="people"></div>
+  <div id="aim"><i></i><span id="hint"></span></div>
+  <div id="toast" role="status"></div>
+  <div id="buzz"><span id="buzzword">Buzzing</span><div class="bar"><i id="buzzbar"></i></div></div>
+</div>
+
+<div id="touch">
+  <div id="stick"><i></i></div>
+  <button id="t-glide" type="button">Glide</button><button id="t-bite" type="button">Bite</button><button id="t-up" type="button">Up</button><button id="t-down" type="button">Down</button>
+</div>
+
+<main id="start" class="screen">
+  <h1>Mozzie</h1>
+  <p class="lead">Blk 418, a living room, after dinner. Three people, one of you. Drink as much as you can before somebody gets you.</p>
+  <button id="play" class="go" type="button">Fly in</button>
+  <dl class="keys desk">
+    <div><dt>Mouse</dt><dd>Look around</dd></div>
+    <div><dt>W A S D</dt><dd>Fly where you look</dd></div>
+    <div><dt>Space, C</dt><dd>Up, down</dd></div>
+    <div><dt>Hold click or E</dt><dd>Bite bare skin</dd></div>
+    <div><dt>Hold Shift</dt><dd>Stop your wings: silent, but you sink. Touch a surface to cling</dd></div>
+  </dl>
+  <dl class="keys hand">
+    <div><dt>Left thumb</dt><dd>Fly</dd></div><div><dt>Right thumb</dt><dd>Look around</dd></div><div><dt>Hold Bite</dt><dd>Drink from bare skin</dd></div><div><dt>Hold Glide</dt><dd>Silent, but you sink. Touch a surface to cling</dd></div>
+  </dl>
+  <p class="best" id="best0"></p>
+</main>
+
+<section id="pause" class="screen"><h2>Paused</h2><p class="lead">They are still watching TV.</p><button id="resume" class="go" type="button">Keep flying</button></section>
+
+<section id="over" class="screen">
+  <p id="cause"></p>
+  <div id="final">0</div>
+  <p id="rank"></p>
+  <dl class="stats"><div><dt>Blood</dt><dd id="s-blood"></dd></div><div><dt>Bites</dt><dd id="s-bites"></dd></div><div><dt>Swats dodged</dt><dd id="s-dodge"></dd></div><div><dt>Survived</dt><dd id="s-time"></dd></div></dl>
+  <button id="again" class="go" type="button">Hatch again</button>
+</section>
+<button id="mute" type="button" aria-pressed="false">Sound on</button>
+<noscript>Mozzie needs JavaScript to run.</noscript>
+<script src="js/three.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/textures.js"></script>
+<script src="js/room.js"></script>
+<script src="js/people.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/mosquito.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
