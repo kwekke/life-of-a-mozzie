@@ -15,9 +15,11 @@
 
 <div id="hud">
   <div id="score"><b id="pts">0</b><span id="mult"></span></div>
+  <div id="combo"><span id="combo-n"></span><div class="bar"><i id="combo-t"></i></div></div>
   <div id="people"></div>
   <div id="aim"><i></i><span id="hint"></span></div>
   <div id="toast" role="status"></div>
+  <div id="earned" role="status"><b id="earned-name"></b><span id="earned-how"></span></div>
   <div id="buzz"><span id="buzzword">Buzzing</span><div class="bar"><i id="buzzbar"></i></div></div>
 </div>
 
@@ -28,7 +30,7 @@
 
 <main id="start" class="screen">
   <h1>Mozzie</h1>
-  <p class="lead">Blk 418, a living room, after dinner. Three people, one of you. Drink as much as you can before somebody gets you.</p>
+  <p class="lead">Blk 418, a living room, after dinner. Three people, one of you. Drink as much as you can before somebody gets you. Risky spots, long sips and quick bites in a row score more.</p>
   <button id="play" class="go" type="button">Fly in</button>
   <dl class="keys desk">
     <div><dt>Mouse</dt><dd>Look around</dd></div>
@@ -51,16 +53,25 @@
   <p id="rank"></p>
   <dl class="stats"><div><dt>Blood</dt><dd id="s-blood"></dd></div><div><dt>Bites</dt><dd id="s-bites"></dd></div><div><dt>Swats dodged</dt><dd id="s-dodge"></dd></div><div><dt>Survived</dt><dd id="s-time"></dd></div></dl>
   <button id="again" class="go" type="button">Hatch again</button>
+  <div id="feats"><h3>Achievements</h3><ul id="feats-list" tabindex="0" aria-label="Achievements you have earned"></ul></div>
 </section>
 <button id="mute" type="button" aria-pressed="false">Sound on</button>
 <noscript>Mozzie needs JavaScript to run.</noscript>
 <script src="js/three.min.js"></script>
 <script src="js/config.js"></script>
+<script src="js/risk.js"></script>
+<script src="js/wind.js"></script>
 <script src="js/textures.js"></script>
+<script src="js/clutter.js"></script>
 <script src="js/room.js"></script>
 <script src="js/people.js"></script>
+<script src="js/coil.js"></script>
+<script src="js/golden.js"></script>
+<script src="js/hunts.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/mosquito.js"></script>
 <script src="js/game.js"></script>
+<script src="js/achievements.js"></script>
+<script src="js/debug.js"></script>
 </body>
 </html>

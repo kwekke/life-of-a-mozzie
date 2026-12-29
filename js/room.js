@@ -110,6 +110,7 @@ function buildLivingRoom(scene) {
   const fanC = mat('#e9edf0', { roughness: .35 }); cyl(.18, .2, .04, fanC, 2.55, .02, -2); cyl(.018, .022, 1.05, steel, 2.55, .55, -2); const fh = new THREE.Group(); fh.position.set(2.5, 1.15, -1.93); fh.rotation.y = -.7; scene.add(fh);
   cyl(.06, .07, .16, fanC, 0, 0, -.1, fh).rotation.x = Math.PI / 2; for (const z of [0, .09]) for (const r of [.07, .13, .19, .235]) add(new THREE.TorusGeometry(r, .003, 6, 40), steel, 0, 0, z, fh); for (let i = 0; i < 20; i++) { const s = add(new THREE.CylinderGeometry(.0016, .0016, .235, 5), steel, 0, 0, .09, fh); s.rotation.z = i * Math.PI / 10; s.position.set(-Math.sin(s.rotation.z) * .118, Math.cos(s.rotation.z) * .118, .09); }
   const fb = new THREE.Group(); fb.position.z = .045; fh.add(fb); for (let i = 0; i < 3; i++) { const b = add(new THREE.CircleGeometry(.1, 20), mat('#4b9ec4', { side: THREE.DoubleSide, transparent: true, opacity: .75 }), 0, 0, 0, fb); const a = i * 2.094; b.position.set(Math.cos(a) * .11, Math.sin(a) * .11, 0); b.scale.set(1, .75, 1); b.rotation.set(0, .35, a); }
+  const breeze = standingWind(fh, TUNE.standWind); updates.push(breeze.streaks(scene));
   solid(2.25, 2.8, .88, 1.42, -2.15, -1.7); solid(2.38, 2.72, 0, .05, -2.17, -1.83); blob(2.55, -2, .8, .8);
 
   // Money plant standing in a dish of water, which is where you came from
@@ -120,7 +121,7 @@ function buildLivingRoom(scene) {
   solid(-2.72, -2.38, 0, .33, -2.25, -1.91); blob(-2.55, -2.08, .9, .9);
 
   // On the walls
-  const pic = (t, w, h, x, y, z, ry, frame) => { const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; scene.add(g); if (frame) box(w + .06, h + .06, .025, frame, 0, 0, .0, g); const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat('#fff', { map: t })); p.position.z = .015; g.add(p); };
+  const pic = (t, w, h, x, y, z, ry, frame) => { const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; scene.add(g); if (frame) box(w + .06, h + .06, .025, frame, 0, 0, .0, g); const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat('#fff', { map: t, transparent: true })); p.position.z = .015; g.add(p); };
   pic(TEX.photo(0), .62, .46, -2.98, 1.62, -.85, Math.PI / 2, rattan); pic(TEX.photo(1), .42, .32, -2.98, 1.58, -.1, Math.PI / 2, rattan);
   pic(TEX.calendar(), .32, .48, 1.0, 1.55, 2.48, Math.PI, null); pic(TEX.flyer(), .24, .34, -.75, 1.45, 2.485, Math.PI, null);
   const ck = new THREE.Group(); ck.position.set(2.97, 1.95, -.45); ck.rotation.y = -Math.PI / 2; scene.add(ck); cyl(.16, .16, .03, dark, 0, 0, 0, ck, 40).rotation.x = Math.PI / 2; cyl(.145, .145, .034, white, 0, 0, 0, ck, 40).rotation.x = Math.PI / 2;
@@ -137,6 +138,9 @@ function buildLivingRoom(scene) {
   // Ceiling light
   cyl(.24, .24, .06, new THREE.MeshStandardMaterial({ color: '#fff', emissive: '#fff1d6', emissiveIntensity: 2.2 }), 1.1, 2.57, .9, scene, 40).castShadow = false; add(new THREE.TorusGeometry(.245, .014, 10, 48), steel, 1.1, 2.565, .9).rotation.x = Math.PI / 2;
 
+  // Everything else a family collects
+  furnish({ scene, solid, blob, pic, updates });
+
   // Light
   const key = new THREE.SpotLight('#ffe6bf', 46, 9, 1.32, .9, 1.5); key.position.set(.75, 2.52, .6); key.target.position.set(.2, 0, 0); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.camera.near = .1; key.shadow.camera.far = 6; key.shadow.bias = -.0006; key.shadow.normalBias = .012; key.shadow.radius = 5; scene.add(key, key.target);
   const lamp = new THREE.PointLight('#ff9d47', 2.6, 3.5, 1.6); lamp.position.set(-2.55, 1.02, 1.05); scene.add(lamp);
@@ -145,7 +149,7 @@ function buildLivingRoom(scene) {
 
   return {
     boxes, bounds: { min: new THREE.Vector3(-3, 0, -2.5), max: new THREE.Vector3(3, 2.6, 2.5) },
-    walk: { x0: -1.55, x1: 1.95, z0: -1.35, z1: .85 }, fans: [cf],
+    walk: { x0: -1.55, x1: 1.95, z0: -1.35, z1: .85 }, fans: [cf], winds: [breeze, ceilingWind(cf, TUNE.ceilingWind)],
     update: (dt, t) => updates.forEach(f => f(dt, t))
   };
 }
