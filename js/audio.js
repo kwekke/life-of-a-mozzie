@@ -25,13 +25,14 @@ class Sound {
     this.wg = c.createGain(); this.wg.gain.value = 0; const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 2600; f.connect(this.wg); this.wg.connect(o);
     this.w = [['sawtooth', 1, .5], ['triangle', 2.01, .35], ['sawtooth', 1.007, .35]].map(([t, m, g]) => { const s = c.createOscillator(), a = c.createGain(); s.type = t; a.gain.value = g; s.connect(a); a.connect(f); s.start(); return [s, m]; });
     const loop = (type, fr, q, g) => { const s = c.createBufferSource(), b = c.createBiquadFilter(), a = c.createGain(); s.buffer = nb; s.loop = true; b.type = type; b.frequency.value = fr; b.Q.value = q; a.gain.value = g; s.connect(b); b.connect(a); a.connect(o); s.start(); return a; };
-    loop('lowpass', 160, .5, .16); this.tv = loop('bandpass', 700, 1.4, .02); this.gulp = loop('bandpass', 380, 6, 0);
+    loop('lowpass', 160, .5, .16); this.tv = loop('bandpass', 700, 1.4, .02); this.gulp = loop('bandpass', 380, 6, 0); this.air = loop('bandpass', 420, .6, 0);
     this.unlock();
   }
   mute(m) { this.off = m; if (this.c) this.out.gain.value = m ? 0 : this.level; if (m) this.quiet?.pause(); else this.unlock(); }
   tick(m, tvDist, t, live) {
     if (!this.c) return; const n = this.c.currentTime, f = 395 + m.vel.length() * 95 + Math.sin(t * 23) * 9 + Math.sin(t * 2.6) * 70 * m.smoke;
     this.w.forEach(([s, k]) => s.frequency.setTargetAtTime(f * k, n, .04)); this.wg.gain.setTargetAtTime(live && !m.dead ? m.loud * .13 : 0, n, .05);
+    this.air.gain.setTargetAtTime(live && !m.dead ? Math.min(2, m.wind.length()) * .12 : 0, n, .15);
     this.tv.gain.setTargetAtTime(.05 / (1 + tvDist * tvDist) * (1 + Math.sin(t * 7) * .5 * Math.sin(t * 2.3)), n, .1); this.gulp.gain.setTargetAtTime(m.sucking ? Math.max(0, Math.sin(t * 13)) * .5 : 0, n, .02);
   }
   burst(type, f0, f1, q, g, dur, att = .003) { if (!this.c) return; const c = this.c, n = c.currentTime, s = c.createBufferSource(), b = c.createBiquadFilter(), a = c.createGain(); s.buffer = this.nb; b.type = type; b.Q.value = q; b.frequency.setValueAtTime(f0, n); b.frequency.exponentialRampToValueAtTime(f1, n + dur); a.gain.setValueAtTime(.0001, n); a.gain.exponentialRampToValueAtTime(g, n + att); a.gain.exponentialRampToValueAtTime(.0001, n + dur); s.connect(b); b.connect(a); a.connect(this.out); s.start(n, Math.random()); s.stop(n + dur + .05); }
