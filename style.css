@@ -54,11 +54,15 @@ button:focus-visible{outline:3px solid var(--lamp);outline-offset:3px}
 #mute{position:fixed;right:calc(16px + var(--r));bottom:calc(14px + var(--b));background:rgba(28,18,48,.6);border-radius:10px;padding:0 14px;font-size:14px}
 #touch{display:none}
 .is-touch.play #touch{display:block}
+/* Swiping from the phone's bottom edge leaves the page and nothing here can stop that, so this strip marks it, ignores touches, and the controls stay clear of it. Upright phones have that edge on the right of the turned game. */
+body{--eb:0px;--er:0px}.is-touch{--eb:18px}.is-touch.turned{--eb:0px;--er:18px}
+#edge{display:none;position:fixed;right:0;bottom:0;left:0;height:calc(var(--b) + var(--eb));background:rgba(28,18,48,.72);border:0 solid rgba(255,246,228,.22);border-top-width:1px}.is-touch.play #edge{display:block}
+.turned #edge{left:auto;top:0;height:auto;width:calc(var(--r) + var(--er));border-width:0 0 0 1px}
 #touch button,#stick{position:fixed;background:rgba(28,18,48,.5);border:2px solid rgba(255,246,228,.55);border-radius:50%}
-#stick{left:calc(26px + var(--l));bottom:calc(26px + var(--b));width:120px;height:120px}#stick i{position:absolute;left:35px;top:35px;width:46px;height:46px;border-radius:50%;background:rgba(255,246,228,.7)}
-#t-bite{right:calc(22px + var(--r));bottom:calc(72px + var(--b));width:88px;height:88px;background:rgba(226,35,26,.75)!important}
-#t-glide{right:calc(120px + var(--r));bottom:calc(66px + var(--b));width:72px;height:72px}
-#t-up{right:calc(92px + var(--r));bottom:calc(166px + var(--b));width:56px;height:56px;font-size:14px}#t-down{right:calc(26px + var(--r));bottom:calc(170px + var(--b));width:56px;height:56px;font-size:14px}
+#stick{left:calc(26px + var(--l));bottom:calc(26px + var(--b) + var(--eb));width:120px;height:120px}#stick i{position:absolute;left:35px;top:35px;width:46px;height:46px;border-radius:50%;background:rgba(255,246,228,.7)}
+#t-bite{right:calc(22px + var(--r) + var(--er));bottom:calc(72px + var(--b) + var(--eb));width:88px;height:88px;background:rgba(226,35,26,.75)!important}
+#t-glide{right:calc(120px + var(--r) + var(--er));bottom:calc(66px + var(--b) + var(--eb));width:72px;height:72px}
+#t-up{right:calc(92px + var(--r) + var(--er));bottom:calc(166px + var(--b) + var(--eb));width:56px;height:56px;font-size:14px}#t-down{right:calc(26px + var(--r) + var(--er));bottom:calc(170px + var(--b) + var(--eb));width:56px;height:56px;font-size:14px}
 .is-touch.play #mute{display:none}
 .narrow .screen{background:linear-gradient(0deg,rgba(28,18,48,.94) 45%,rgba(28,18,48,.35) 100%);justify-content:flex-end;padding-bottom:calc(76px + var(--b))}
 .narrow #pts{font-size:46px}.narrow #people{width:140px;right:14px}.narrow #score,.narrow #combo{left:14px}.narrow #combo,.short #combo{top:calc(64px + var(--t))}.narrow .keys div{grid-template-columns:7.6em minmax(0,1fr)}
@@ -69,7 +73,7 @@ button:focus-visible{outline:3px solid var(--lamp);outline-offset:3px}
 .short #start>*{grid-column:1}.short #start .keys{grid-column:2;grid-row:1/span 4;align-self:center;font-size:15px;margin:0}.short .keys div{grid-template-columns:6.6em minmax(0,1fr);gap:10px}
 .short #cause{font-size:28px}.short #final{font-size:96px}.short #rank{font-size:15px}.short .stats{margin:0;gap:6px 26px}.short .stats dd{font-size:24px}
 .short #pts{font-size:46px}.short #people{width:150px;gap:5px}.short #people p{font-size:13px}.short #people .bar{height:5px}.short #toast{top:20%;font-size:22px}.short #buzz{width:150px;margin-left:-75px;bottom:calc(10px + var(--b))}
-.short #stick{bottom:calc(22px + var(--b))}.short #t-bite{bottom:calc(24px + var(--b))}.short #t-glide{bottom:calc(20px + var(--b))}.short #t-up{bottom:calc(112px + var(--b));right:calc(98px + var(--r))}.short #t-down{bottom:calc(124px + var(--b));right:calc(30px + var(--r))}
+.short #stick{bottom:calc(22px + var(--b) + var(--eb))}.short #t-bite{bottom:calc(24px + var(--b) + var(--eb))}.short #t-glide{bottom:calc(20px + var(--b) + var(--eb))}.short #t-up{bottom:calc(112px + var(--b) + var(--eb));right:calc(98px + var(--r) + var(--er))}.short #t-down{bottom:calc(124px + var(--b) + var(--eb));right:calc(30px + var(--r) + var(--er))}
 /* Achievements: the toast during a run, and the list on the end screen */
 #earned{position:absolute;left:50%;bottom:calc(74px + var(--b));transform:translate(-50%,14px);width:max-content;max-width:min(80%,280px);padding:8px 18px 9px;border-radius:12px;background:rgba(28,18,48,.88);border:2px solid var(--lamp);text-align:center;opacity:0;transition:opacity .25s,transform .25s}
 #earned.on{opacity:1;transform:translate(-50%,0)}

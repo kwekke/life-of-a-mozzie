@@ -58,6 +58,11 @@
   const st = $('stick'), nub = st.firstElementChild, stickAt = e => { const r = st.getBoundingClientRect(); let [x, y] = toGame((e.clientX - r.left - r.width / 2) / 50, (e.clientY - r.top - r.height / 2) / 50); const L = Math.hypot(x, y); if (L > 1) { x /= L; y /= L; } T.x = x; T.y = y; nub.style.transform = `translate(${x * 34}px,${y * 34}px)`; };
   st.addEventListener('pointerdown', e => { stickId = e.pointerId; st.setPointerCapture(e.pointerId); stickAt(e); }); st.addEventListener('pointermove', e => { if (e.pointerId === stickId) stickAt(e); }); for (const x of ['pointerup', 'pointercancel']) st.addEventListener(x, () => { stickId = null; T.x = T.y = 0; nub.style.transform = ''; });
   view.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') { if (!body.classList.contains('is-touch')) { body.classList.add('is-touch'); size(); } lookId = e.pointerId; lx = e.clientX; ly = e.clientY; } }); view.addEventListener('pointermove', e => { if (e.pointerId === lookId && mode === 'play' && !m.dead) { look(...toGame(e.clientX - lx, e.clientY - ly), .0062); lx = e.clientX; ly = e.clientY; } }); for (const x of ['pointerup', 'pointercancel']) view.addEventListener(x, e => { if (e.pointerId === lookId) lookId = null; });
+  // When the phone takes a touch away (home swipe, app switcher, a call), pause rather than fly on with nobody steering
+  const letGo = () => { for (const k in tb) tb[k] = false; stickId = lookId = null; T.x = T.y = 0; nub.style.transform = ''; };
+  addEventListener('pointercancel', e => { if (e.pointerType !== 'mouse' && mode === 'play' && !m.dead) pause(); });
+  // Stops Safari's swipe back from the side edges
+  for (const x of [view, $('touch'), $('edge')]) x.addEventListener('touchstart', e => { if (mode === 'play' && e.cancelable) e.preventDefault(); }, { passive: false });
   const readInput = () => { const k = (...a) => a.some(x => keys[x]) ? 1 : 0; I.fwd = k('KeyW', 'ArrowUp') - k('KeyS', 'ArrowDown') - T.y; I.side = k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft') + T.x; I.up = k('Space') - k('KeyC', 'KeyQ') + (tb.up ? 1 : 0) - (tb.down ? 1 : 0); I.bite = !!(mouseBite || k('KeyE') || tb.bite); I.glide = !!(k('ShiftLeft', 'ShiftRight') || tb.glide); };
 
   // HUD
@@ -83,7 +88,7 @@
   const RANKS = [[0, 'Wriggler. Barely out of the plant dish.'], [500, 'Void deck visitor. They will scratch once and forget you.'], [1500, 'Corridor regular. Somebody is buying a coil tomorrow.'], [3500, 'Neighbourhood problem. The Town Council has your description.'], [7000, 'Block 418 legend. Eggs in every flower pot.'], [12000, 'Public health matter. There are banners about you.'], [20000, 'Coil-proof. Auntie wants a stronger brand.']];
   const reset = () => { m.reset(level.spawn); people.forEach(p => p.reset()); hazards.forEach(h => h.reset()); Object.assign(G, { time: 0, anger: 0, points: 0, blood: 0, bites: 0, dodged: 0, mult: 1, goldenBlood: 0, huntsSurvived: {} }); Risk.reset(G); bubs.forEach(b => b.t = 0); $('flash').style.opacity = 0; };
   const begin = () => { sound.start(); sound.note(520, .15); setTimeout(() => sound.note(780, .25), 110); sideways(); reset(); G.onStart?.(); setMode('play'); document.activeElement?.blur(); grab(); toast('Find some bare skin', 3); };
-  const pause = () => { if (mode !== 'play') return; setMode('paused'); mouseBite = false; };
+  const pause = () => { if (mode !== 'play') return; setMode('paused'); mouseBite = false; letGo(); };
   const resume = () => { sound.start(); setMode('play'); document.activeElement?.blur(); grab(); };
   const finish = () => {
     setMode('dead'); document.exitPointerLock?.(); const n = G.killer.name, s = Math.round(G.points);
