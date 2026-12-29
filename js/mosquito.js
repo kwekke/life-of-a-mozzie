@@ -1,7 +1,7 @@
 // The player: flight, landing, biting, and the bits of your own body you can see.
 class Mosquito {
   constructor(camera) { this.cam = camera; this.pos = V(); this.vel = V(); this.build(); this.reset({ x: 0, y: 1.5, z: 0, yaw: 0 }); }
-  reset(s) { this.pos.set(s.x, s.y, s.z); this.vel.set(0, 0, 0); this.yaw = s.yaw; this.pitch = -.12; this.roll = 0; this.loud = 0; this.latch = null; this.sucking = false; this.landed = false; this.dead = false; this.dizzy = 0; this.smoke = 0; this.blood = 0; this.belly = 0; this.t = 0; this.poke = 0; this.target = null; this.lock = 0; }
+  reset(s) { this.pos.set(s.x, s.y, s.z); this.vel.set(0, 0, 0); this.yaw = s.yaw; this.pitch = -.12; this.roll = 0; this.loud = 0; this.latch = null; this.sucking = false; this.landed = false; this.dead = false; this.dizzy = 0; this.smoke = 0; this.spray = 0; this.blood = 0; this.belly = 0; this.t = 0; this.poke = 0; this.target = null; this.lock = 0; }
 
   build() {
     this.wind = V(); const b = this.body = new THREE.Group(); this.cam.add(b); const blk = mat('#14110f', { roughness: .45 }), wht = mat('#f1ece0', { roughness: .5 });
@@ -20,7 +20,7 @@ class Mosquito {
   forward() { return V(0, 0, -1).applyEuler(new THREE.Euler(this.pitch, this.yaw, 0, 'YXZ')); }
 
   update(dt, I, G) {
-    this.t += dt; const T = TUNE; this.lock -= dt; this.dizzy = Math.max(this.smoke, this.dizzy - dt * .55);
+    this.t += dt; const T = TUNE; this.lock -= dt; this.dizzy = Math.max(this.smoke, this.spray * .8, this.dizzy - dt * .55);
     if (this.latch) this.feed(dt, I, G); else this.fly(dt, I, G);
     // Best skin in reach
     this.target = null; if (!this.latch) { let best = T.biteRange; for (const p of G.people) for (const z of p.zones) if (z.skin) { const q = zoneProbe(z, this.pos); if (q.t >= z.from && q.d < best) { best = q.d; this.target = q; } } }

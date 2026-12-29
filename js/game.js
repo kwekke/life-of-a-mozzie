@@ -72,22 +72,22 @@
   // Rules
   const told = {};
   const G = {
-    level, room, people, mosquito: m, sound, say, toast, time: 0, anger: 0, points: 0, blood: 0, bites: 0, dodged: 0, mult: 1, shake: 0,
+    level, room, people, mosquito: m, sound, say, toast, time: 0, anger: 0, points: 0, blood: 0, bites: 0, dodged: 0, mult: 1, goldenBlood: 0, huntsSurvived: {}, shake: 0,
     first(k, s) { if (!told[k]) { told[k] = 1; toast(s, 3); } },
-    drink(q, p) { G.blood += q; G.mult = 1 + p.sus / 50; G.points += q * TUNE.pointsPerUl * G.mult; m.belly = G.blood; G.anger = Math.min(1, G.blood / TUNE.fullAnger); },
+    drink(q, p) { G.blood += q; G.mult = 1 + p.sus / 50; if (p.golden) { G.mult *= GOLDEN[p.golden.kind].worth; G.goldenBlood += q; } G.points += q * TUNE.pointsPerUl * G.mult; m.belly = G.blood; G.anger = Math.min(1, G.blood / TUNE.fullAnger); },
     bitten(z, taken, dry) { G.bites++; sound.note(dry ? 660 : 520); toast(dry ? `${z.person.name}'s ${z.name} is dry. Try another spot` : `+${taken.toFixed(1)} µl from ${z.person.name}'s ${z.name}`, 1.8); },
     missed(p, A) { const d = A.target.distanceTo(m.pos); sound.slap(d < .5 ? .4 : 0); if (m.dead) return; if (d < .75) { const n = m.pos.clone().sub(A.target); if (n.lengthSq() < 1e-6) n.set(0, 1, 0); if (!m.latch) m.vel.addScaledVector(n.normalize(), 1.1 * (1 - d / .75)); m.dizzy = Math.max(m.dizzy, .4 * (1 - d / .75)); G.dodged++; const b = Math.round(150 * (1 - d / .75) + 25); G.points += b; toast(`Dodged! +${b}`, 1.2); } say(p, 'miss'); },
-    kill(p, A) { if (m.dead) return; m.dead = true; G.killer = p; G.how = p.racketOut ? 'zap' : m.latch ? 'bite' : A.clap ? 'clap' : 'air'; G.where = m.latch && m.latch.zone.name; m.sucking = false; m.latch = null; m.vel.set(0, -.2, 0); deadT = 0; sound.slap(1); if (p.racketOut) sound.zap(); say(p, 'kill', true); $('flash').style.background = p.racketOut ? '#cfe8ff' : '#fff'; if (!calm) $('flash').style.opacity = .85; }
+    kill(p, A) { if (m.dead) return; m.dead = true; G.killer = p; G.how = A.how || p.tool?.how || (m.latch ? 'bite' : A.clap ? 'clap' : 'air'); G.where = m.latch && m.latch.zone.name; m.sucking = false; m.latch = null; m.vel.set(0, -.2, 0); deadT = 0; if (A.how !== 'spray') sound.slap(1); if (G.how === 'zap') sound.zap(); say(p, 'kill', true); $('flash').style.background = G.how === 'zap' ? '#cfe8ff' : '#fff'; if (!calm) $('flash').style.opacity = .85; }
   };
   let deadT = 0;
   const RANKS = [[0, 'Wriggler. Barely out of the plant dish.'], [500, 'Void deck visitor. They will scratch once and forget you.'], [1500, 'Corridor regular. Somebody is buying a coil tomorrow.'], [3500, 'Neighbourhood problem. The Town Council has your description.'], [7000, 'Block 418 legend. Eggs in every flower pot.'], [12000, 'Public health matter. There are banners about you.'], [20000, 'Coil-proof. Auntie wants a stronger brand.']];
-  const reset = () => { m.reset(level.spawn); people.forEach(p => p.reset()); hazards.forEach(h => h.reset()); Object.assign(G, { time: 0, anger: 0, points: 0, blood: 0, bites: 0, dodged: 0, mult: 1 }); bubs.forEach(b => b.t = 0); $('flash').style.opacity = 0; };
+  const reset = () => { m.reset(level.spawn); people.forEach(p => p.reset()); hazards.forEach(h => h.reset()); Object.assign(G, { time: 0, anger: 0, points: 0, blood: 0, bites: 0, dodged: 0, mult: 1, goldenBlood: 0, huntsSurvived: {} }); bubs.forEach(b => b.t = 0); $('flash').style.opacity = 0; };
   const begin = () => { sound.start(); sound.note(520, .15); setTimeout(() => sound.note(780, .25), 110); sideways(); reset(); G.onStart?.(); setMode('play'); document.activeElement?.blur(); grab(); toast('Find some bare skin', 3); };
   const pause = () => { if (mode !== 'play') return; setMode('paused'); mouseBite = false; };
   const resume = () => { sound.start(); setMode('play'); document.activeElement?.blur(); grab(); };
   const finish = () => {
     setMode('dead'); document.exitPointerLock?.(); const n = G.killer.name, s = Math.round(G.points);
-    $('cause').textContent = { zap: `Zapped by ${n}'s racket`, bite: `Slapped by ${n}, mid-drink on the ${G.where}`, clap: `Clapped flat by ${n}`, air: `Swatted out of the air by ${n}` }[G.how];
+    $('cause').textContent = { zap: `Zapped by ${n}'s mozzie bat`, paper: `Flattened by ${n}'s newspaper`, spray: `Knocked out by ${n}'s repellent`, bite: `Slapped by ${n}, mid-drink on the ${G.where}`, clap: `Clapped flat by ${n}`, air: `Swatted out of the air by ${n}` }[G.how];
     $('final').textContent = s.toLocaleString(); const rec = !G.debug && s > best; if (rec) { best = s; try { localStorage.setItem('mozzie-best', s); } catch { } } showBest();
     $('rank').textContent = RANKS.filter(r => s >= r[0]).pop()[1] + (rec ? ' New best score.' : best ? ` Your best is ${best.toLocaleString()}.` : '');
     $('s-blood').textContent = G.blood.toFixed(1) + ' µl'; $('s-bites').textContent = G.bites; $('s-dodge').textContent = G.dodged; $('s-time').textContent = `${Math.floor(G.time / 60)}:${String(Math.floor(G.time % 60)).padStart(2, '0')}`; $('again').focus({ preventScroll: true });
@@ -107,16 +107,16 @@
   }
   function hud(dt) {
     m.body.visible = mode !== 'menu'; $('pts').textContent = Math.round(G.points).toLocaleString(); $('mult').textContent = m.sucking ? '×' + G.mult.toFixed(1) : '';
-    people.forEach((p, i) => { const w = rows[i]; w.i.style.transform = `scaleX(${p.sus / 100})`; w.r.className = p.attack || p.sus >= TUNE.attackAt ? 'hot' : p.sus >= 40 ? 'mid' : ''; if (w.s.textContent !== p.state) w.s.textContent = p.state; });
+    people.forEach((p, i) => { const w = rows[i]; w.i.style.transform = `scaleX(${p.sus / 100})`; w.r.className = p.attack || p.sus >= TUNE.attackAt ? 'hot' : p.golden ? 'gold' : p.sus >= 40 ? 'mid' : ''; if (w.s.textContent !== p.state) w.s.textContent = p.state; });
     const L = m.latch, z = L ? L.zone : m.target && m.target.zone, dry = z && !L && z.blood <= .5; $('aim').classList.toggle('on', !!z && !m.dead); if (z) $('aim').style.setProperty('--p', z.blood / TUNE.zoneBlood * 100 + '%');
     $('hint').textContent = m.dead || !z ? '' : L ? 'Let go to escape' : dry ? `${z.person.name}'s ${z.name} needs time to refill` : `Hold to bite ${z.person.name}'s ${z.name}`;
     $('buzzbar').style.transform = `scaleX(${m.loud})`; $('buzzword').textContent = m.landed ? 'Resting, silent' : m.latch ? 'Biting' : m.loud < .1 ? 'Gliding, silent' : 'Buzzing'; if ((toastT -= dt) < 0) $('toast').classList.remove('on');
     // Warn about the closest incoming swat, from the side it comes from
-    let w = 0; for (const p of people) if (p.attack && p.attack.t < p.attack.wind + TUNE.strike && !m.dead) { const near = clamp(1.4 - p.attack.target.distanceTo(m.pos), 0, 1); w = Math.max(w, near * (.35 + .65 * p.attack.t / p.attack.wind)); const a = p.arms.find(a => a.side === p.attack.side).hand.getWorldPosition(v3); cam.worldToLocal(a); const s = Math.hypot(a.x, a.y) || 1; $('danger').style.setProperty('--dx', 50 - a.x / s * 38 + '%'); $('danger').style.setProperty('--dy', 50 + a.y / s * 38 + '%'); } $('danger').style.opacity = w;
+    let w = 0; for (const p of people) if (p.attack && p.attack.t < p.attack.wind + TUNE.strike && !m.dead) { const near = clamp(1.4 - p.attack.target.distanceTo(m.pos), 0, 1); w = Math.max(w, near * (.35 + .65 * p.attack.t / p.attack.wind)); const a = p.arms.find(a => a.side === p.attack.side).hand.getWorldPosition(v3); cam.worldToLocal(a); const s = Math.hypot(a.x, a.y) || 1; $('danger').style.setProperty('--dx', 50 - a.x / s * 38 + '%'); $('danger').style.setProperty('--dy', 50 + a.y / s * 38 + '%'); } if (m.spray > w && !m.dead) { w = m.spray; $('danger').style.setProperty('--dx', '50%'); $('danger').style.setProperty('--dy', '50%'); } $('danger').style.opacity = w;
     const f = +$('flash').style.opacity; if (f > 0) $('flash').style.opacity = Math.max(0, f - dt * 3.5);
     bubs.forEach((b, i) => { b.t -= dt; const h = v3.copy(b.p.headPos); h.y += .24; h.project(cam); const on = b.t > 0 && h.z < 1 && Math.abs(h.x) < 1.25 && mode === 'play'; b.b.style.opacity = on ? 1 : 0; if (on) b.b.style.transform = `translate(${clamp((h.x + 1) / 2 * W, 8, W - 230)}px,${clamp((1 - h.y) / 2 * H - 40, H < 560 ? 60 + i * 40 : 90 + i * 44, H - 150)}px)`; });
   }
-  function draw() { const u = post.uniforms; u.eye.value = mode === 'menu' ? 0 : 1; u.dizzy.value = mode === 'menu' || calm ? 0 : m.dizzy; u.haze.value = mode === 'menu' ? 0 : m.smoke; u.time.value = clock; u.red.value = m.dead && G.how !== 'zap' ? .45 : 0; renderer.setRenderTarget(rt); renderer.render(scene, cam); renderer.setRenderTarget(null); renderer.render(qs, qc); }
+  function draw() { const u = post.uniforms; u.eye.value = mode === 'menu' ? 0 : 1; u.dizzy.value = mode === 'menu' || calm ? 0 : m.dizzy; u.haze.value = mode === 'menu' ? 0 : Math.max(m.smoke, m.spray); u.time.value = clock; u.red.value = m.dead && G.how !== 'zap' ? .45 : 0; renderer.setRenderTarget(rt); renderer.render(scene, cam); renderer.setRenderTarget(null); renderer.render(qs, qc); }
 
   // Main loop, dropping resolution if the device struggles
   let last = 0, slow = 0, frames = 0;

@@ -80,7 +80,15 @@ class Person {
     const hd = new THREE.Mesh(new THREE.CylinderGeometry(.016, .019, .2, 16), rm); hd.position.y = .04; r.add(hd);
     const ring = new THREE.Mesh(new THREE.TorusGeometry(.105, .009, 10, 40), rm); ring.scale.y = 1.25; ring.position.y = .27; r.add(ring);
     for (let i = -6; i <= 6; i++) { const u = i / 7, w = Math.sqrt(1 - u * u); const a = new THREE.Mesh(new THREE.CylinderGeometry(.0009, .0009, .262 * w, 4), wire); a.position.set(u * .105, .27, 0); const c = new THREE.Mesh(new THREE.CylinderGeometry(.0009, .0009, .21 * w, 4), wire); c.rotation.z = Math.PI / 2; c.position.set(0, .27 + u * .13, .003); r.add(a, c); }
-    r.traverse(o => o.castShadow = true);
+    // The other things they hunt with. The newspaper is held like the racket; the can of repellent stands upright in the fist
+    const bat = this.bat = new THREE.Group(); bat.add(...r.children); r.add(bat);
+    const n = this.paper = new THREE.Group(), pm = mat('#fff', { map: TEX.news(), roughness: .95, side: THREE.DoubleSide }); r.add(n);
+    const roll = new THREE.Mesh(new THREE.CylinderGeometry(.03, .022, .46, 20, 1, true), pm), core = new THREE.Mesh(new THREE.CylinderGeometry(.017, .012, .455, 16, 1, true), pm); roll.position.y = core.position.y = .15; n.add(roll, core);
+    const c = this.can = new THREE.Group(); c.visible = false; this.root.add(c);
+    const tin = (r1, r2, h, y, m) => { const x = new THREE.Mesh(new THREE.CylinderGeometry(r2, r1, h, 24), m); x.position.y = y; c.add(x); return x; };
+    tin(.028, .028, .15, .075, mat('#1f8a5b', { roughness: .3, metalness: .3 })); tin(.0285, .0285, .035, .09, mat('#ffd23c', { roughness: .4 })); tin(.027, .014, .018, .159, mat('#cfd3d4', { metalness: .8, roughness: .3 })); tin(.013, .012, .026, .181, mat('#e2231a', { roughness: .4 }));
+    const jet = new THREE.Mesh(new THREE.BoxGeometry(.006, .006, .008), mat('#2a1512')); jet.position.set(0, .187, .012); c.add(jet);
+    c.traverse(o => o.castShadow = true); r.traverse(o => o.castShadow = true);
   }
 
   hand(side) {
@@ -117,7 +125,7 @@ class Person {
 
   reset() {
     const s = this.def.seat; this.pos = V(s.x, 0, s.z); this.yaw = s.yaw; this.st = 0; this.mode = 'sit';
-    this.sus = 0; this.heard = V(); this.heardAgo = 99; this.attack = null; this.cool = 0; this.walk = 0; this.look_ = V(0, 0, 0); this.t = rnd(9); this.said = -9; this.lean = V(); this.hasRacket = false; this.huntT = 0; this.errand = null; this.bend = 0; this.state = 'calm';
+    this.sus = 0; this.heard = V(); this.heardAgo = 99; this.attack = null; this.cool = 0; this.walk = 0; this.look_ = V(0, 0, 0); this.t = rnd(9); this.said = -9; this.lean = V(); this.weapon = null; this.golden = null; this.hunt = null; this.aim = null; this.huntT = 0; this.errand = null; this.bend = 0; this.state = 'calm';
     for (const z of this.zones) { z.blood = TUNE.zoneBlood; z.welts?.forEach(w => w.removeFromParent()); z.welts = []; }
     this.pose(0);
   }
@@ -129,19 +137,20 @@ class Person {
   // game: {mosquito, anger, say, sound, slap}
   think(dt, G) {
     const m = G.mosquito, T = TUNE, hp = this.headPos, d = m.pos.distanceTo(hp), hard = G.anger; this.t += dt; this.heardAgo += dt; this.cool -= dt;
-    const mine = m.latch && m.latch.zone.person === this, before = this.sus; let up = 0;
+    const mine = m.latch && m.latch.zone.person === this, before = this.sus; let up = 0; const gold = this.golden && GOLDEN[this.golden.kind];
     // Hearing the whine
-    const near = 1 / (1 + (d / T.noiseRange) ** 2), noise = m.loud * near; up += T.noise * Math.max(0, noise - .06) * (1 + hard * .7);
+    const near = 1 / (1 + (d / T.noiseRange) ** 2), noise = m.loud * near; up += T.noise * Math.max(0, noise - .06) * (1 + hard * .7) * (gold ? gold.hear : 1);
     // Seeing you in front of the face
-    const lp = this.head.worldToLocal(m.pos.clone()); if (!mine && lp.z > 0 && d < 1 && lp.z > Math.abs(lp.x) * .8) up += T.sight * (1 - d) * (.3 + m.loud);
+    const lp = this.head.worldToLocal(m.pos.clone()); if (!mine && lp.z > 0 && d < 1 && lp.z > Math.abs(lp.x) * .8) up += T.sight * (1 - d) * (.3 + m.loud) * (gold ? gold.see : 1);
     // Feeling the bite
-    if (mine && m.sucking) up += (T.suckBase + T.suckGrow * m.latch.time) * m.latch.zone.itch * (1 + hard * .6);
+    if (mine && m.sucking) up += (T.suckBase + T.suckGrow * m.latch.time) * m.latch.zone.itch * (1 + hard * .6) * (gold ? gold.itch : 1);
     if (noise > (this.mode === 'hunt' ? .02 : .06) || mine && m.latch.time > .8 || up > 6) { this.heard.copy(m.pos); this.heardAgo = 0; }
-    const floor = hard * 38;
+    const floor = gold ? 0 : hard * 38;
     if (up > .5) this.sus = Math.min(100, this.sus + up * dt); else if (this.sus > floor) this.sus = Math.max(floor, this.sus - T.calmDown * dt * (this.mode === 'hunt' ? .8 : 1)); else this.sus = Math.min(floor, this.sus + dt * 2);
+    if (this.hunt && this.mode === 'hunt') this.track(dt, m, lp);
     if (before < 40 && this.sus >= 40) G.say(this, mine ? 'bite' : 'notice');
-    this.state = this.attack ? 'swatting' : this.mode === 'errand' ? 'lighting a coil' : this.mode === 'hunt' ? 'hunting' : this.sus >= T.attackAt ? 'about to swat' : this.sus >= 40 ? 'suspicious' : 'calm';
-    if (this.def.racket && !this.hasRacket && hard > T.racketFrom && this.mode === 'hunt') { this.hasRacket = true; G.say(this, 'racket', true); }
+    this.state = this.attack ? 'swatting' : this.mode === 'errand' ? 'lighting a coil' : this.mode === 'hunt' || this.hunt ? WEAPONS[this.weapon || 'hand'].state : gold ? `${gold.state} ×${gold.worth}` : this.sus >= T.attackAt ? 'about to swat' : this.sus >= 40 ? 'suspicious' : 'calm';
+    if (this.def.racket && !this.hunt && !this.weapon && hard > T.racketFrom && this.mode === 'hunt') { this.weapon = 'racket'; G.say(this, 'racket', true); }
 
     // Getting up, hunting, sitting down
     const W = this.room.walk, S = this.def.stand, seat = this.def.seat;
@@ -164,11 +173,11 @@ class Person {
       for (const o of G.people) if (o !== this && o.mode !== 'sit') { const dx = this.pos.x - o.pos.x, dz = this.pos.z - o.pos.z, D = Math.hypot(dx, dz); if (D < .55 && D > .001) { this.pos.x = clamp(this.pos.x + dx / D * dt, W.x0, W.x1); this.pos.z = clamp(this.pos.z + dz / D * dt, W.z0, W.z1); } }
       if (this.sus < Math.max(T.giveUpAt, floor + 4) && this.huntT > 3 && !this.attack) { this.mode = 'back'; G.say(this, 'calm', true); }
     } else if (this.mode === 'back') { turn(S.x, S.z, 4); if (go(S.x, S.z, .9)) this.mode = 'sitdown'; if (this.sus >= T.huntAt) this.mode = 'hunt'; }
-    else if (this.mode === 'sitdown') { let a = seat.yaw - this.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); this.yaw += clamp(a, -5 * dt, 5 * dt); if (Math.abs(a) < .3) { this.st = Math.max(0, this.st - dt * 1.5); if (go(seat.x, seat.z, .7) && this.st <= 0) { this.mode = 'sit'; this.yaw = seat.yaw; } } }
+    else if (this.mode === 'sitdown') { let a = seat.yaw - this.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); this.yaw += clamp(a, -5 * dt, 5 * dt); if (Math.abs(a) < .3) { this.st = Math.max(0, this.st - dt * 1.5); if (go(seat.x, seat.z, .7) && this.st <= 0) { this.mode = 'sit'; this.weapon = null; this.yaw = seat.yaw; } } }
 
     // Swatting
-    if (!this.attack && this.cool < 0 && this.sus >= T.attackAt && this.heardAgo < .4 && this.mode !== 'sitdown' && this.mode !== 'rise' && !(this.errand && this.errand.lay > 0)) {
-      const c = this.world(V(0, this.chestY, 0)), reach = (.72 + (this.racketOut ? .27 : 0)) * this.k;
+    if (!this.attack && this.cool < 0 && this.sus >= T.attackAt && this.heardAgo < .4 && this.mode !== 'sitdown' && this.mode !== 'rise' && (this.weapon !== 'spray' || mine) && !(this.errand && this.errand.lay > 0)) {
+      const c = this.world(V(0, this.chestY, 0)), reach = (.72 + (this.tool?.reach || 0)) * this.k;
       if (c.distanceTo(m.pos) < reach) this.startAttack(m, mine, hard);
     }
     if (this.attack) this.runAttack(dt, G, mine);
@@ -176,12 +185,22 @@ class Person {
     this.pose(dt, G);
   }
 
-  get racketOut() { return this.hasRacket && this.st > .5; }
+  // On a timed hunt they look for you themselves: anything flying in front of them, or a rough guess when they lose you
+  track(dt, m, lp) {
+    const H = this.hunt; H.left -= dt; if (H.left <= 0 && !this.attack) { this.hunt = null; this.sus = Math.min(this.sus, 35); return; }
+    this.sus = Math.max(this.sus, TUNE.attackAt + 2);
+    if (!m.landed && !m.dead && lp.z > Math.abs(lp.x) * .8 && lp.length() < 2.2 && (m.loud > .1 || m.latch || lp.length() < .7)) { this.heard.copy(m.pos); this.heardAgo = 0; }
+    else if (this.heardAgo > 4) { this.heard.copy(m.pos).add(V(rnd(1, -1), rnd(.4, -.4), rnd(1, -1))); this.heardAgo = 1; }
+  }
+
+  // The swatting tool in hand, once they are on their feet
+  get tool() { const w = this.st > .5 && WEAPONS[this.weapon]; return w && w.tip ? w : null; }
+  get racketOut() { return this.tool === WEAPONS.racket; }
 
   startAttack(m, mine, hard) {
     const l = this.local(m.pos); let side = l.x < 0 ? -1 : 1; const z = mine && m.latch.zone;
-    if (z && z.side && /arm/.test(z.name)) side = -z.side; if (this.racketOut) side = -1;
-    const clap = !mine && !this.racketOut && l.z > .16 && Math.abs(l.x) < .24;
+    if (z && z.side && /arm/.test(z.name)) side = -z.side; if (this.tool) side = -1; if (this.weapon === 'spray') side = 1;
+    const clap = !mine && !this.tool && l.z > .16 && Math.abs(l.x) < .24;
     this.attack = { t: 0, side, clap, wind: lerp(TUNE.windup, TUNE.windupHard, hard), target: m.pos.clone(), hit: false, mine, lead: .1 * hard };
   }
 
@@ -192,7 +211,7 @@ class Person {
     A.p = clamp((A.t - A.wind) / T.strike, 0, 1); // 0 while winding up, 1 on contact
     if (A.t > A.wind + T.strike * .55 && A.t < A.wind + T.strike + .05 && !A.hit && !m.dead) {
       // Only counts where the hand really is
-      const near = this.arms.filter(a => A.clap || a.side === A.side).some(a => { const h = this.racketOut ? this.racket.localToWorld(V(0, .27, 0)) : a.hand.localToWorld(V(0, .07, .01)); return h.distanceTo(m.pos) < (this.racketOut ? T.racketRadius : T.killRadius) * (.6 + .4 * this.k); });
+      const tool = this.tool, near = this.arms.filter(a => A.clap || a.side === A.side).some(a => { const h = tool ? this.racket.localToWorld(V(0, tool.tip, 0)) : a.hand.localToWorld(V(0, .07, .01)); return h.distanceTo(m.pos) < (tool ? tool.radius : T.killRadius) * (.6 + .4 * this.k); });
       if (near) { A.hit = true; G.kill(this, A); }
     }
     if (pt < A.wind + T.strike && A.t >= A.wind + T.strike && !A.hit) { G.missed(this, A); this.sus = Math.max(this.sus - 16, 30); }
@@ -214,31 +233,35 @@ class Person {
       const [kn, an2] = ik(hip, an, .42, .4, V(L.side * .12, .5, 1)); this.place(L.th, hip, kn.clone().sub(hip).normalize()); this.place(L.sh, kn, an2.clone().sub(kn).normalize()); this.place(L.ft, an2.clone().add(V(0, -.018, -.03)), V(L.side * .15, -.04, 1).normalize());
     }
     // Arms
-    const calmProp = !A && this.st < .3 && this.sus < 55; this.prop.visible = calmProp && !uncle;
+    const doze = this.golden?.kind === 'doze', calmProp = !doze && !A && this.st < .3 && this.sus < 55; this.prop.visible = calmProp && !uncle;
     for (const a of this.arms) {
       const sh = at(.455, 0, 0).add(V(a.side * .168, 0, 0)), swing = Math.sin(this.walk + (a.side > 0 ? 0 : Math.PI)) * .14 * s * Math.min(1, this.moving || 0);
       let w = V(a.side * .25, py - .02, .04 + swing).lerp(uncle ? V(a.side * (a.side > 0 ? .2 : .13), seatY + .12, .3) : boy ? V(a.side * .085, seatY + .22, .33) : a.side > 0 ? V(.06, seatY + .36, .3) : V(-.13, seatY + .27, .25), 1 - s), n = V(0, -1, 0), pole = V(a.side, -.7, -.35), rate = 9;
       if (!uncle && !this.st && calmProp) { n = V(-a.side * .8, 0, -.5); w.y += Math.sin(t * 9 + a.side) * .003; }
       if (this.mode === 'hunt' && !A) { w = V(a.side * .22, py + .25 + Math.sin(t * 2 + a.side) * .03, .3); n = V(-a.side, 0, .2); }
       if (!A && this.sus > 45 && this.st < .3 && a.side < 0 && Math.sin(t * .9) > .2) { w = nb.clone().add(V(-.17 + Math.sin(t * 9) * .05, .13, .1)); n = V(1, 0, 0); } // waving at the ear
+      if (this.aim && a.side < 0) { const f = this.local(this.aim).sub(sh).normalize(); w = sh.clone().addScaledVector(f, .4); n = V(0, -1, 0); pole = V(-1, -.7, -.2); } // the can, pointed at you
+      if (this.golden?.kind === 'phone') { w.y += .07; w.z -= .06; } else if (this.golden) { w = V(a.side * .12, seatY + .12, .28); n = V(0, -1, 0); }
       if (this.errand && a.side > 0) { const E = this.errand; w = V(.1, py + .3, .34); if (E.lay > 0) { const f = this.local(V(E.spot.x, .1, E.spot.z)); w.lerp(f, bend); } n = V(0, 1, .2); } // the coil, held out in front
       if (A && (A.clap || a.side === A.side)) {
-        const T = this.local(A.target), f = T.clone().sub(sh).normalize(), off = this.racketOut ? .3 : .075, hit = T.clone().addScaledVector(f, -off), wk = smooth(clamp(A.t / (A.wind * .75), 0, 1));
+        const T = this.local(A.target), f = T.clone().sub(sh).normalize(), off = this.tool ? .3 : .075, hit = T.clone().addScaledVector(f, -off), wk = smooth(clamp(A.t / (A.wind * .75), 0, 1));
         const from = A.clap ? V(a.side * .34, .06, -.02) : V(a.side * .16, .24, -.16).addScaledVector(f, -.08); n = A.clap ? V(-a.side, 0, 0) : from.clone().multiplyScalar(-1).normalize(); if (A.clap) hit.add(V(a.side * .02, -.0, 0));
         w = w.lerp(hit.clone().add(from), wk).lerp(hit, A.p * A.p); rate = A.t > A.wind ? 90 : 16; pole = V(a.side, -.35, -.5);
       }
       if (a.now) a.now.lerp(w, 1 - Math.exp(-dt * rate)); else a.now = w.clone();
       const [el, wr] = ik(sh, a.now, .27, .235, pole), fd = wr.clone().sub(el).normalize(); this.place(a.up, sh, el.clone().sub(sh).normalize()); this.place(a.lo, el, fd);
       a.n = (a.n || n.clone()).lerp(n, 1 - Math.exp(-dt * 14)); const z = a.n.clone().addScaledVector(fd, -a.n.dot(fd)); if (z.lengthSq() < 1e-4) z.set(0, 0, 1); z.normalize(); const x = fd.clone().cross(z); a.hand.position.copy(wr); a.hand.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, fd, z));
-      if (a.side < 0) { this.racket.visible = this.racketOut; this.racket.position.copy(wr).addScaledVector(fd, .06); this.racket.quaternion.copy(a.hand.quaternion); }
+      if (a.side < 0) { const o = this.st > .5 && this.weapon; this.racket.visible = !!this.tool; this.bat.visible = this.racketOut; this.paper.visible = o === 'newspaper'; this.can.visible = o === 'spray'; this.racket.position.copy(wr).addScaledVector(fd, .06); this.racket.quaternion.copy(a.hand.quaternion);
+        this.can.position.copy(wr).addScaledVector(fd, .085).addScaledVector(z, .035); const aim = this.aim ? this.local(this.aim).sub(this.can.position) : V(0, 0, 1); this.can.rotation.set(-Math.atan2(aim.y, Math.hypot(aim.x, aim.z)) * .6, Math.atan2(aim.x, aim.z), 0, 'YXZ'); this.can.position.addScaledVector(V(0, 1, 0).applyQuaternion(this.can.quaternion), -.1); }
     }
     if (this.prop.visible) { const a = this.arms[1].now, b = this.arms[0].now; this.prop.position.copy(boy ? a.clone().lerp(b, .5).add(V(0, .05, .06)) : a.clone().add(V(-.03, .1, .05))); this.prop.rotation.set(boy ? .7 : .35, 0, 0); }
     // Head: looks at the last place it heard you once suspicious
     let ly = Math.sin(t * .4) * .12, lx = uncle ? .0 : lerp(boy ? .5 : .35, 0, s);
     if (this.sus > 35 && this.heardAgo < 3) { const h = this.local(this.heard).sub(this.head.position); ly = clamp(Math.atan2(h.x, h.z), -1.25, 1.25); lx = clamp(-Math.atan2(h.y, Math.hypot(h.x, h.z)), -.7, .6); }
+    if (this.golden) { ly = Math.sin(t * .5) * .06; lx = doze ? .5 + Math.sin(t * 1.1) * .07 : .3; }
     this.look_.x = lerp(this.look_.x, lx, 1 - Math.exp(-dt * 5)); this.look_.y = lerp(this.look_.y, ly, 1 - Math.exp(-dt * 5));
     this.head.position.copy(nb).add(V(up.x * .1, .185, .035 + up.z * .1)); this.head.rotation.set(this.look_.x, this.look_.y, 0, 'YXZ');
-    const cross = clamp((this.sus - 35) / 50, 0, 1), blink = Math.sin(t * 1.3) > .992 || Math.sin(t * .77 + 1) > .995; this.lids.forEach(l => { l.position.y = blink ? .016 : .0235; l.scale.y = blink ? .0125 : .0085; }); this.brows.forEach((b, i) => { const sd = i ? 1 : -1; b.rotation.z = lerp(-sd * .12, sd * .45, cross); b.position.y = .04 - cross * .006; }); this.mouth.scale.y = .0042 + (this.talk > 0 ? Math.abs(Math.sin(t * 14)) * .008 : 0); this.talk -= dt;
+    const cross = clamp((this.sus - 35) / 50, 0, 1), blink = doze || Math.sin(t * 1.3) > .992 || Math.sin(t * .77 + 1) > .995; this.lids.forEach(l => { l.position.y = blink ? .016 : .0235; l.scale.y = blink ? .0125 : .0085; }); this.brows.forEach((b, i) => { const sd = i ? 1 : -1; b.rotation.z = lerp(-sd * .12, sd * .45, cross); b.position.y = .04 - cross * .006; }); this.mouth.scale.y = .0042 + (this.talk > 0 ? Math.abs(Math.sin(t * 14)) * .008 : 0); this.talk -= dt;
     R.updateMatrixWorld(true);
   }
   place(z, p, dir) { z.g.position.copy(p); z.g.quaternion.setFromUnitVectors(UP, dir); }
