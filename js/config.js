@@ -24,6 +24,10 @@ const TUNE = {
   maxSpeed: 1.55, accel: 7, drag: 4.2, glideSink: 0.32, radius: 0.03,
   // wind from the fans in metres per second, at its strongest. You fly at about 1.6, so more than that cannot be beaten head on
   standWind: 1.9, ceilingWind: 1.25,
+  // the standing fan turns from side to side: middle and reach in radians, and seconds for a full sweep. It covers all three seats
+  fanMiddle: -0.93, fanReach: 0.7, fanSweep: 16,
+  // wind while biting: how strong before you start to slip, how fast you slip, and how much steering into it takes off
+  windGrip: 0.45, windSlip: 0.8, windBrace: 0.6,
   // biting
   biteRange: 0.1, suckRate: 1.0, zoneBlood: 4, zoneRefill: 50, pointsPerUl: 75,
   // riskier bites (js/risk.js): what each adds to the score multiplier

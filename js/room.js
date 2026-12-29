@@ -107,10 +107,10 @@ function buildLivingRoom(scene) {
   stool(1.35, 1.2, .43, '#d3392f'); stool(.5, -1.85, .35, '#2f79b9'); stool(2.45, 1.95, .43, '#d3392f');
 
   // Standing fan in the corner
-  const fanC = mat('#e9edf0', { roughness: .35 }); cyl(.18, .2, .04, fanC, 2.55, .02, -2); cyl(.018, .022, 1.05, steel, 2.55, .55, -2); const fh = new THREE.Group(); fh.position.set(2.5, 1.15, -1.93); fh.rotation.y = -.7; scene.add(fh);
+  const fanC = mat('#e9edf0', { roughness: .35 }); cyl(.18, .2, .04, fanC, 2.55, .02, -2); cyl(.018, .022, 1.05, steel, 2.55, .55, -2); const fh = new THREE.Group(); fh.position.set(2.5, 1.15, -1.93); scene.add(fh);
   cyl(.06, .07, .16, fanC, 0, 0, -.1, fh).rotation.x = Math.PI / 2; for (const z of [0, .09]) for (const r of [.07, .13, .19, .235]) add(new THREE.TorusGeometry(r, .003, 6, 40), steel, 0, 0, z, fh); for (let i = 0; i < 20; i++) { const s = add(new THREE.CylinderGeometry(.0016, .0016, .235, 5), steel, 0, 0, .09, fh); s.rotation.z = i * Math.PI / 10; s.position.set(-Math.sin(s.rotation.z) * .118, Math.cos(s.rotation.z) * .118, .09); }
   const fb = new THREE.Group(); fb.position.z = .045; fh.add(fb); for (let i = 0; i < 3; i++) { const b = add(new THREE.CircleGeometry(.1, 20), mat('#4b9ec4', { side: THREE.DoubleSide, transparent: true, opacity: .75 }), 0, 0, 0, fb); const a = i * 2.094; b.position.set(Math.cos(a) * .11, Math.sin(a) * .11, 0); b.scale.set(1, .75, 1); b.rotation.set(0, .35, a); }
-  const breeze = standingWind(fh, TUNE.standWind); updates.push(breeze.streaks(scene));
+  const breeze = standingWind(fh, TUNE.standWind), streaks = breeze.streaks(scene), turn = t => { fh.rotation.y = TUNE.fanMiddle + TUNE.fanReach * Math.sin(t / TUNE.fanSweep * Math.PI * 2); breeze.aim(); }; turn(0); updates.push((dt, t) => { turn(t); streaks(dt); });
   solid(2.25, 2.8, .88, 1.42, -2.15, -1.7); solid(2.38, 2.72, 0, .05, -2.17, -1.83); blob(2.55, -2, .8, .8);
 
   // Money plant standing in a dish of water, which is where you came from

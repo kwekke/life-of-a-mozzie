@@ -100,7 +100,7 @@
   };
   $('play').onclick = $('again').onclick = begin; $('resume').onclick = resume; $('mute').onclick = () => { const o = !sound.off; sound.mute(o); $('mute').textContent = o ? 'Sound off' : 'Sound on'; $('mute').setAttribute('aria-pressed', o); };
 
-  let clock = 0; const v3 = V();
+  let clock = 0; const v3 = V(), windNear = p => Math.max(0, ...room.winds.map(w => w.near ? w.near(p) : 0));
   function step(dt) {
     clock += dt; room.update(dt, clock);
     if (mode === 'play') {
@@ -109,14 +109,14 @@
       else { deadT += dt; m.vel.y -= dt * 3; m.pos.addScaledVector(m.vel, dt); m.pos.y = Math.max(.03, m.pos.y); m.dizzy = 1; m.pitch = lerp(m.pitch, 1.1, dt * 2); m.loud = 0; m.look(dt, I); cam.rotation.z += deadT * 1.4; if (deadT > 1.5) finish(); }
       people.forEach(p => p.think(dt, G)); hazards.forEach(h => h.update(dt, m, G));
     } else if (mode === 'menu') { people.forEach(p => { p.t += dt; p.moving = 0; p.pose(dt); }); const a = Math.sin(clock * .12) * .16; cam.position.set(1.0 + a, 1.6, .75); cam.rotation.set(-.27, .95 + a * .5, 0, 'YXZ'); }
-    sound.tick(m, m.pos.distanceTo(v3.set(2.8, .95, -.45)), clock, mode === 'play');
+    sound.tick(m, m.pos.distanceTo(v3.set(2.8, .95, -.45)), clock, mode === 'play', windNear(m.pos));
   }
   function hud(dt) {
     m.body.visible = mode !== 'menu'; $('pts').textContent = Math.round(G.points).toLocaleString(); $('mult').textContent = m.sucking ? '×' + G.mult.toFixed(1) : '';
     $('combo').classList.toggle('on', G.combo > 1); if (G.combo > 1) $('combo-n').textContent = `Combo ${G.combo}`; $('combo-t').style.transform = `scaleX(${clamp(G.comboLeft / TUNE.comboTime, 0, 1)})`;
     people.forEach((p, i) => { const w = rows[i]; w.i.style.transform = `scaleX(${p.sus / 100})`; w.r.className = p.attack || p.sus >= TUNE.attackAt ? 'hot' : p.golden ? 'gold' : p.sus >= 40 ? 'mid' : ''; if (w.s.textContent !== p.state) w.s.textContent = p.state; });
     const L = m.latch, z = L ? L.zone : m.target && m.target.zone, dry = z && !L && z.blood <= .5; $('aim').classList.toggle('on', !!z && !m.dead); if (z) $('aim').style.setProperty('--p', z.blood / TUNE.zoneBlood * 100 + '%');
-    $('hint').textContent = m.dead || !z ? '' : L ? 'Let go to escape' : dry ? 'Sucked dry! Bite somewhere else' : `Hold to bite ${z.person.name}'s ${z.name}, ×${spotOf(z.name).worth}`;
+    $('hint').textContent = m.dead || !z ? '' : L ? L.gust ? 'Wind! Steer into it to hang on' : windNear(m.pos) > .2 ? 'Wind coming. Hang on or let go' : 'Let go to escape' : dry ? 'Sucked dry! Bite somewhere else' : `Hold to bite ${z.person.name}'s ${z.name}, ×${spotOf(z.name).worth}`;
     $('buzzbar').style.transform = `scaleX(${Math.min(1, m.loud)})`; $('buzzword').textContent = m.landed ? 'Resting, silent' : m.latch ? 'Biting' : m.loud < .1 ? 'Gliding, silent' : 'Buzzing'; if (m.full >= .2) $('buzzword').textContent += `, ${Math.round(m.full * 100)}% full`; if ((toastT -= dt) < 0) $('toast').classList.remove('on');
     // Warn about the closest incoming swat, from the side it comes from
     let w = 0; for (const p of people) if (p.attack && p.attack.t < p.attack.wind + TUNE.strike && !m.dead) { const near = clamp(1.4 - p.attack.target.distanceTo(m.pos), 0, 1); w = Math.max(w, near * (.35 + .65 * p.attack.t / p.attack.wind)); const a = p.arms.find(a => a.side === p.attack.side).hand.getWorldPosition(v3); cam.worldToLocal(a); const s = Math.hypot(a.x, a.y) || 1; $('danger').style.setProperty('--dx', 50 - a.x / s * 38 + '%'); $('danger').style.setProperty('--dy', 50 + a.y / s * 38 + '%'); } if (m.spray > w && !m.dead) { w = m.spray; $('danger').style.setProperty('--dx', '50%'); $('danger').style.setProperty('--dy', '50%'); } $('danger').style.opacity = w;
