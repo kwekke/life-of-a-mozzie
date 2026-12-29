@@ -4,7 +4,7 @@ class Mosquito {
   reset(s) { this.pos.set(s.x, s.y, s.z); this.vel.set(0, 0, 0); this.yaw = s.yaw; this.pitch = -.12; this.roll = 0; this.loud = 0; this.latch = null; this.sucking = false; this.landed = false; this.dead = false; this.dizzy = 0; this.blood = 0; this.belly = 0; this.t = 0; this.poke = 0; this.target = null; this.lock = 0; }
 
   build() {
-    const b = this.body = new THREE.Group(); this.cam.add(b); const blk = mat('#14110f', { roughness: .45 }), wht = mat('#f1ece0', { roughness: .5 });
+    this.wind = V(); const b = this.body = new THREE.Group(); this.cam.add(b); const blk = mat('#14110f', { roughness: .45 }), wht = mat('#f1ece0', { roughness: .5 });
     const seg = (a, c, r1, r2, m, p) => { const L = a.distanceTo(c), o = new THREE.Mesh(new THREE.CylinderGeometry(r2, r1, L, 10), m); o.position.copy(a).lerp(c, .5); o.quaternion.setFromUnitVectors(UP, c.clone().sub(a).normalize()); p.add(o); return o; };
     this.nose = new THREE.Group(); b.add(this.nose); seg(V(0, -.0205, -.012), V(0, -.0095, -.05), .0011, .0006, blk, this.nose); this.straw = seg(V(0, -.0196, -.012), V(0, -.0088, -.05), .0005, .0004, new THREE.MeshBasicMaterial({ color: '#e0231c' }), this.nose);
     for (const s of [-1, 1]) { seg(V(s * .003, -.0195, -.013), V(s * .0032, -.0148, -.027), .0004, .0006, blk, this.nose); seg(V(s * .0032, -.0148, -.027), V(s * .0033, -.0142, -.029), .0006, .0005, wht, this.nose); }
@@ -30,10 +30,12 @@ class Mosquito {
 
   fly(dt, I, G) {
     const T = TUNE, f = this.forward(), r = V(Math.cos(this.yaw), 0, -Math.sin(this.yaw)), a = f.multiplyScalar(I.fwd).addScaledVector(r, I.side).add(V(0, I.up, 0)); if (a.length() > 1) a.normalize();
-    if (I.glide) { this.vel.multiplyScalar(Math.exp(-dt * .7)); if (!this.landed) this.vel.y = lerp(this.vel.y, -T.glideSink, 1 - Math.exp(-dt * 3)); this.vel.addScaledVector(V(a.x, 0, a.z), dt * .6); } else { if (this.landed) { this.landed = false; if (a.length() < .1) this.vel.addScaledVector(this.wallN, .25); } this.vel.addScaledVector(a, T.accel * dt).multiplyScalar(Math.exp(-dt * T.drag)); }
+    // Moving air carries you with it: slower against it, faster along it, sideways across it
+    const w = windAt(G.room.winds, this.pos, this.wind); if (!this.landed) this.vel.addScaledVector(I.glide ? V(w.x, 0, w.z) : w, dt * (I.glide ? .7 : T.drag)); if (w.length() > .6 && a.dot(w) < -.3) G.first('wind', 'Headwind! Go around it, or ride it');
+    if (I.glide) { this.vel.multiplyScalar(Math.exp(-dt * .7)); if (!this.landed) this.vel.y = lerp(this.vel.y, w.y - T.glideSink, 1 - Math.exp(-dt * 3)); this.vel.addScaledVector(V(a.x, 0, a.z), dt * .6); } else { if (this.landed) { this.landed = false; if (a.length() < .1) this.vel.addScaledVector(this.wallN, .25); } this.vel.addScaledVector(a, T.accel * dt).multiplyScalar(Math.exp(-dt * T.drag)); }
     if (this.landed) this.vel.set(0, 0, 0);
     // Ceiling fan
-    for (const F of G.room.fans) { const dx = this.pos.x - F.x, dz = this.pos.z - F.z, D = Math.hypot(dx, dz); if (D < F.r * 1.15 && this.pos.y < F.y) this.vel.y -= dt * 3.2 * (1 - D / (F.r * 1.3)) * (this.pos.y / F.y); if (D < F.r && D > .1 && Math.abs(this.pos.y - F.y) < .05 && this.lock < 0) { this.vel.set(-dz / D * 2.2, -1.2, dx / D * 2.2); this.dizzy = .9; this.lock = .5; G.sound.slap(.1); G.toast('The fan caught you'); } }
+    for (const F of G.room.fans) { const dx = this.pos.x - F.x, dz = this.pos.z - F.z, D = Math.hypot(dx, dz); if (D < F.r && D > .1 && Math.abs(this.pos.y - F.y) < .05 && this.lock < 0) { this.vel.set(-dz / D * 2.2, -1.2, dx / D * 2.2); this.dizzy = .9; this.lock = .5; G.sound.slap(.1); G.toast('The fan caught you'); } }
     this.pos.addScaledVector(this.vel, dt);
     let hit = null; const R = T.radius, p = this.pos, B = G.room.bounds;
     for (const x of ['x', 'y', 'z']) { if (p[x] < B.min[x] + R) { p[x] = B.min[x] + R; hit = V(); hit[x] = 1; } if (p[x] > B.max[x] - R) { p[x] = B.max[x] - R; hit = V(); hit[x] = -1; } }
