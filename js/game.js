@@ -82,13 +82,13 @@
   let deadT = 0;
   const RANKS = [[0, 'Wriggler. Barely out of the plant dish.'], [500, 'Void deck visitor. They will scratch once and forget you.'], [1500, 'Corridor regular. Somebody is buying a coil tomorrow.'], [3500, 'Neighbourhood problem. The Town Council has your description.'], [7000, 'Block 418 legend. Eggs in every flower pot.'], [12000, 'Public health matter. There are banners about you.'], [20000, 'Coil-proof. Auntie wants a stronger brand.']];
   const reset = () => { m.reset(level.spawn); people.forEach(p => p.reset()); hazards.forEach(h => h.reset()); Object.assign(G, { time: 0, anger: 0, points: 0, blood: 0, bites: 0, dodged: 0, mult: 1 }); bubs.forEach(b => b.t = 0); $('flash').style.opacity = 0; };
-  const begin = () => { sound.start(); sound.note(520, .15); setTimeout(() => sound.note(780, .25), 110); sideways(); reset(); setMode('play'); document.activeElement?.blur(); grab(); toast('Find some bare skin', 3); };
+  const begin = () => { sound.start(); sound.note(520, .15); setTimeout(() => sound.note(780, .25), 110); sideways(); reset(); G.onStart?.(); setMode('play'); document.activeElement?.blur(); grab(); toast('Find some bare skin', 3); };
   const pause = () => { if (mode !== 'play') return; setMode('paused'); mouseBite = false; };
   const resume = () => { sound.start(); setMode('play'); document.activeElement?.blur(); grab(); };
   const finish = () => {
     setMode('dead'); document.exitPointerLock?.(); const n = G.killer.name, s = Math.round(G.points);
     $('cause').textContent = { zap: `Zapped by ${n}'s racket`, bite: `Slapped by ${n}, mid-drink on the ${G.where}`, clap: `Clapped flat by ${n}`, air: `Swatted out of the air by ${n}` }[G.how];
-    $('final').textContent = s.toLocaleString(); const rec = s > best; if (rec) { best = s; try { localStorage.setItem('mozzie-best', s); } catch { } } showBest();
+    $('final').textContent = s.toLocaleString(); const rec = !G.debug && s > best; if (rec) { best = s; try { localStorage.setItem('mozzie-best', s); } catch { } } showBest();
     $('rank').textContent = RANKS.filter(r => s >= r[0]).pop()[1] + (rec ? ' New best score.' : best ? ` Your best is ${best.toLocaleString()}.` : '');
     $('s-blood').textContent = G.blood.toFixed(1) + ' µl'; $('s-bites').textContent = G.bites; $('s-dodge').textContent = G.dodged; $('s-time').textContent = `${Math.floor(G.time / 60)}:${String(Math.floor(G.time % 60)).padStart(2, '0')}`; $('again').focus({ preventScroll: true });
   };
@@ -125,6 +125,6 @@
     if (mode !== 'paused') { const n = dt > .025 ? 2 : 1; for (let i = 0; i < n; i++) step(dt / n); hud(dt); draw(); }
     if (raw < .5 && ++frames > 40) { slow = slow * .95 + raw * .05; if (slow > .03 && ratio > .6) { ratio = Math.max(.6, ratio * .8); size(); slow = 0; frames = 0; } }
   }
-  window.mozzie = { G, sound, step, hud, draw, setMode, reset, keys, cam, get mode() { return mode; } };
+  window.mozzie = { G, hazards, begin, pause, resume, sound, step, hud, draw, setMode, reset, keys, cam, get mode() { return mode; } };
   setMode('menu'); requestAnimationFrame(frame); document.fonts?.ready.then(() => { }); 
 }

@@ -11,7 +11,7 @@ const LEVELS = [
       { name: 'Ah Boy', look: 'boy', scale: 0.8, seat: { x: 0.5, z: -1.85, y: 0.36, yaw: 0.5 }, stand: { x: 0.5, z: -1.3 }, racket: false }
     ],
     // Things that turn up during a run. Each has reset() and update(dt, mosquito, game).
-    hazards: scene => [new MosquitoCoil(scene, { by: 'Auntie', from: 20000, spot: { x: -0.6, z: -1.65 }, stand: { x: -0.6, z: -1.2 } })]
+    hazards: scene => [new MosquitoCoil(scene, { name: 'Mosquito coil', by: 'Auntie', from: 20000, spot: { x: -0.6, z: -1.65 }, stand: { x: -0.6, z: -1.2 } })]
   }
 ];
 
