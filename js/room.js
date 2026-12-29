@@ -120,7 +120,7 @@ function buildLivingRoom(scene) {
   solid(-2.72, -2.38, 0, .33, -2.25, -1.91); blob(-2.55, -2.08, .9, .9);
 
   // On the walls
-  const pic = (t, w, h, x, y, z, ry, frame) => { const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; scene.add(g); if (frame) box(w + .06, h + .06, .025, frame, 0, 0, .0, g); const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat('#fff', { map: t })); p.position.z = .015; g.add(p); };
+  const pic = (t, w, h, x, y, z, ry, frame) => { const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; scene.add(g); if (frame) box(w + .06, h + .06, .025, frame, 0, 0, .0, g); const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat('#fff', { map: t, transparent: true })); p.position.z = .015; g.add(p); };
   pic(TEX.photo(0), .62, .46, -2.98, 1.62, -.85, Math.PI / 2, rattan); pic(TEX.photo(1), .42, .32, -2.98, 1.58, -.1, Math.PI / 2, rattan);
   pic(TEX.calendar(), .32, .48, 1.0, 1.55, 2.48, Math.PI, null); pic(TEX.flyer(), .24, .34, -.75, 1.45, 2.485, Math.PI, null);
   const ck = new THREE.Group(); ck.position.set(2.97, 1.95, -.45); ck.rotation.y = -Math.PI / 2; scene.add(ck); cyl(.16, .16, .03, dark, 0, 0, 0, ck, 40).rotation.x = Math.PI / 2; cyl(.145, .145, .034, white, 0, 0, 0, ck, 40).rotation.x = Math.PI / 2;
@@ -136,6 +136,9 @@ function buildLivingRoom(scene) {
   updates.push((dt) => { cg.rotation.y -= dt * 5.5; fb.rotation.z -= dt * 22; });
   // Ceiling light
   cyl(.24, .24, .06, new THREE.MeshStandardMaterial({ color: '#fff', emissive: '#fff1d6', emissiveIntensity: 2.2 }), 1.1, 2.57, .9, scene, 40).castShadow = false; add(new THREE.TorusGeometry(.245, .014, 10, 48), steel, 1.1, 2.565, .9).rotation.x = Math.PI / 2;
+
+  // Everything else a family collects
+  furnish({ scene, solid, blob, pic, updates });
 
   // Light
   const key = new THREE.SpotLight('#ffe6bf', 46, 9, 1.32, .9, 1.5); key.position.set(.75, 2.52, .6); key.target.position.set(.2, 0, 0); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.camera.near = .1; key.shadow.camera.far = 6; key.shadow.bias = -.0006; key.shadow.normalBias = .012; key.shadow.radius = 5; scene.add(key, key.target);
