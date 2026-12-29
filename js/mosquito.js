@@ -55,8 +55,12 @@ class Mosquito {
 
   feed(dt, I, G) {
     const L = this.latch, z = L.zone, T = TUNE, n = L.n.clone().transformDirection(z.g.matrixWorld), s = z.g.localToWorld(L.p.clone());
-    this.pos.lerp(s.addScaledVector(n, .036), 1 - Math.exp(-dt * 18)); this.loud = lerp(this.loud, 0, 1 - Math.exp(-dt * 14)); L.time += dt; this.sucking = L.time > .25 && z.blood > 0;
+    // Wind tugs at you while you drink, and a strong gust works you loose. Steering into it helps you hold on
+    const w = windAt(G.room.winds, this.pos, this.wind), a = this.forward().multiplyScalar(I.fwd).add(V(Math.cos(this.yaw), 0, -Math.sin(this.yaw)).multiplyScalar(I.side)), W = w.length(), brace = W > .01 ? clamp(-a.dot(w) / W, 0, 1) : 0, pull = W - T.windBrace * brace - T.windGrip;
+    L.gust = W > T.windGrip; L.slip = clamp((L.slip || 0) + dt * (pull > 0 ? pull * T.windSlip : -.5), 0, 1); const tug = w.clone().addScaledVector(n, -Math.min(0, w.dot(n))).multiplyScalar((.008 + .012 * L.slip) * (1 + (this.steady ? 0 : .35 * Math.sin(this.t * 17))));
+    this.pos.lerp(s.addScaledVector(n, .036).add(tug), 1 - Math.exp(-dt * 18)); this.loud = lerp(this.loud, 0, 1 - Math.exp(-dt * 14)); L.time += dt; this.sucking = L.time > .25 && z.blood > 0;
     if (this.sucking) { const q = Math.min(z.blood, T.suckRate * dt); z.blood -= q; L.taken += q; G.drink(q, z.person); if (!L.w && L.taken > .4) L.w = z.person.welt(z, L.p, L.n); if (L.w) { const g = .5 + Math.min(1, L.taken / 3); L.w.scale.set(g, .32 * g, g); } }
+    if (L.slip >= 1) { if (L.taken > .4) G.bitten(z, L.taken, false); G.toast(L.earned ? `The fan blew you off. +${Math.round(L.earned).toLocaleString()}` : 'The fan blew you off', 1.8); this.latch = null; this.sucking = false; this.lock = .8; this.dizzy = Math.max(this.dizzy, .3); this.vel.copy(n).multiplyScalar(.8).add(w); this.pos.addScaledVector(n, .02); return; }
     if (!I.bite || z.blood <= 0) { if (L.taken > .4) G.bitten(z, L.taken, z.blood <= 0); this.latch = null; this.sucking = false; this.lock = .3; this.vel.copy(n).multiplyScalar(1.15); this.pos.addScaledVector(n, .02); }
   }
 
