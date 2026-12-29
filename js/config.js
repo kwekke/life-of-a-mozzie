@@ -10,9 +10,8 @@ const LEVELS = [
       { name: 'Auntie', look: 'auntie', scale: 0.94, seat: { x: 1.35, z: 1.2, y: 0.44, yaw: 0 }, stand: { x: 1.35, z: 0.7 }, racket: true },
       { name: 'Ah Boy', look: 'boy', scale: 0.8, seat: { x: 0.5, z: -1.85, y: 0.36, yaw: 0.5 }, stand: { x: 0.5, z: -1.3 }, racket: false }
     ],
-    // Things that act on the mosquito every frame: (dt, mosquito, people) => void.
-    // A mosquito coil would go here and raise mosquito.dizzy, which already bends the picture.
-    hazards: []
+    // Things that turn up during a run. Each has reset() and update(dt, mosquito, game).
+    hazards: scene => [new MosquitoCoil(scene, { by: 'Auntie', from: 20000, spot: { x: -0.6, z: -1.65 }, stand: { x: -0.6, z: -1.2 } })]
   }
 ];
 
@@ -37,5 +36,7 @@ const LINES = {
   miss: ['Wah lau, miss!', 'Where did it go?', 'So fast one!', 'Tsk. Nearly.'],
   racket: ['Where is my racket? Ah, here.'],
   calm: ['Never mind lah.', 'Gone already.', 'Okay, okay. Back to my show.'],
+  coil: ['Enough! Where is my mosquito coil?', 'Aiyah, I take out the coil already.'],
+  coilLit: ['There. See how you fly now.', 'Smoke you out, then you know.'],
   kill: ['Got it!']
 };

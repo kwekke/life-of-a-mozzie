@@ -1,7 +1,7 @@
 // The player: flight, landing, biting, and the bits of your own body you can see.
 class Mosquito {
   constructor(camera) { this.cam = camera; this.pos = V(); this.vel = V(); this.build(); this.reset({ x: 0, y: 1.5, z: 0, yaw: 0 }); }
-  reset(s) { this.pos.set(s.x, s.y, s.z); this.vel.set(0, 0, 0); this.yaw = s.yaw; this.pitch = -.12; this.roll = 0; this.loud = 0; this.latch = null; this.sucking = false; this.landed = false; this.dead = false; this.dizzy = 0; this.blood = 0; this.belly = 0; this.t = 0; this.poke = 0; this.target = null; this.lock = 0; }
+  reset(s) { this.pos.set(s.x, s.y, s.z); this.vel.set(0, 0, 0); this.yaw = s.yaw; this.pitch = -.12; this.roll = 0; this.loud = 0; this.latch = null; this.sucking = false; this.landed = false; this.dead = false; this.dizzy = 0; this.smoke = 0; this.blood = 0; this.belly = 0; this.t = 0; this.poke = 0; this.target = null; this.lock = 0; }
 
   build() {
     const b = this.body = new THREE.Group(); this.cam.add(b); const blk = mat('#14110f', { roughness: .45 }), wht = mat('#f1ece0', { roughness: .5 });
@@ -20,7 +20,7 @@ class Mosquito {
   forward() { return V(0, 0, -1).applyEuler(new THREE.Euler(this.pitch, this.yaw, 0, 'YXZ')); }
 
   update(dt, I, G) {
-    this.t += dt; const T = TUNE; this.lock -= dt; this.dizzy = Math.max(0, this.dizzy - dt * .55);
+    this.t += dt; const T = TUNE; this.lock -= dt; this.dizzy = Math.max(this.smoke, this.dizzy - dt * .55);
     if (this.latch) this.feed(dt, I, G); else this.fly(dt, I, G);
     // Best skin in reach
     this.target = null; if (!this.latch) { let best = T.biteRange; for (const p of G.people) for (const z of p.zones) if (z.skin) { const q = zoneProbe(z, this.pos); if (q.t >= z.from && q.d < best) { best = q.d; this.target = q; } } }
@@ -32,6 +32,8 @@ class Mosquito {
     const T = TUNE, f = this.forward(), r = V(Math.cos(this.yaw), 0, -Math.sin(this.yaw)), a = f.multiplyScalar(I.fwd).addScaledVector(r, I.side).add(V(0, I.up, 0)); if (a.length() > 1) a.normalize();
     if (I.glide) { this.vel.multiplyScalar(Math.exp(-dt * .7)); if (!this.landed) this.vel.y = lerp(this.vel.y, -T.glideSink, 1 - Math.exp(-dt * 3)); this.vel.addScaledVector(V(a.x, 0, a.z), dt * .6); } else { if (this.landed) { this.landed = false; if (a.length() < .1) this.vel.addScaledVector(this.wallN, .25); } this.vel.addScaledVector(a, T.accel * dt).multiplyScalar(Math.exp(-dt * T.drag)); }
     if (this.landed) this.vel.set(0, 0, 0);
+    // Drunk on coil smoke: you veer off, and your heading wanders
+    else if (this.smoke > .05) { const k = this.smoke * dt, t = this.t; this.vel.add(V(Math.sin(t * 1.3) * 2.6 * k, Math.sin(t * 1.9 + 1) * 1.7 * k, Math.cos(t * 1.1) * 2.6 * k)); this.yaw += Math.sin(t * .8) * .55 * k; this.pitch = clamp(this.pitch + Math.sin(t * 1.05 + 2) * .25 * k, -1.45, 1.45); }
     // Ceiling fan
     for (const F of G.room.fans) { const dx = this.pos.x - F.x, dz = this.pos.z - F.z, D = Math.hypot(dx, dz); if (D < F.r * 1.15 && this.pos.y < F.y) this.vel.y -= dt * 3.2 * (1 - D / (F.r * 1.3)) * (this.pos.y / F.y); if (D < F.r && D > .1 && Math.abs(this.pos.y - F.y) < .05 && this.lock < 0) { this.vel.set(-dz / D * 2.2, -1.2, dx / D * 2.2); this.dizzy = .9; this.lock = .5; G.sound.slap(.1); G.toast('The fan caught you'); } }
     this.pos.addScaledVector(this.vel, dt);
@@ -56,7 +58,7 @@ class Mosquito {
 
   look(dt, I) {
     const c = this.cam, buzz = this.loud * .0016, sideV = this.vel.x * Math.cos(this.yaw) - this.vel.z * Math.sin(this.yaw); this.roll = lerp(this.roll, -sideV * .13, 1 - Math.exp(-dt * 6));
-    const z = this.dizzy; c.position.copy(this.pos); c.position.y += Math.sin(this.t * 7) * .004 * this.loud + Math.sin(this.t * 90) * buzz * .4; c.rotation.set(this.pitch + Math.sin(this.t * 2.3) * .09 * z, this.yaw + Math.sin(this.t * 1.7) * .1 * z, this.roll + Math.sin(this.t * 2.9) * .28 * z, 'YXZ');
+    const z = this.dizzy * (this.steady ? .2 : 1); c.position.copy(this.pos); c.position.y += Math.sin(this.t * 7) * .004 * this.loud + Math.sin(this.t * 90) * buzz * .4; c.rotation.set(this.pitch + Math.sin(this.t * 2.3) * .09 * z, this.yaw + Math.sin(this.t * 1.7) * .1 * z, this.roll + Math.sin(this.t * 2.9) * .28 * z, 'YXZ');
     this.poke = lerp(this.poke, this.latch ? 1 : 0, 1 - Math.exp(-dt * 10)); this.nose.position.z = -.007 * this.poke + (this.sucking ? Math.sin(this.t * 13) * .0007 : 0); this.nose.rotation.x = -.13 * this.poke; this.straw.visible = this.sucking;
     this.ant.forEach((g, i) => { g.rotation.z = Math.sin(this.t * 5 + i * 2) * .04; g.rotation.x = Math.sin(this.t * 3.7 + i) * .05; }); this.legs.forEach((g, i) => { const d = this.loud * .25; g.rotation.x = -.35 * (1 - this.loud) * .5 + Math.sin(this.t * 9 + i * 2) * .06 * (d + .15); g.rotation.z = (i ? -1 : 1) * .12 * this.loud; });
     this.wings.forEach(w => { w.material.opacity = this.loud * (.05 + Math.random() * .08); w.rotation.set(.9 + Math.random() * .9, 0, w.userData.s * (.2 + Math.random() * .3)); });

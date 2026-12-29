@@ -117,7 +117,7 @@ class Person {
 
   reset() {
     const s = this.def.seat; this.pos = V(s.x, 0, s.z); this.yaw = s.yaw; this.st = 0; this.mode = 'sit';
-    this.sus = 0; this.heard = V(); this.heardAgo = 99; this.attack = null; this.cool = 0; this.walk = 0; this.look_ = V(0, 0, 0); this.t = rnd(9); this.said = -9; this.lean = V(); this.hasRacket = false; this.huntT = 0; this.state = 'calm';
+    this.sus = 0; this.heard = V(); this.heardAgo = 99; this.attack = null; this.cool = 0; this.walk = 0; this.look_ = V(0, 0, 0); this.t = rnd(9); this.said = -9; this.lean = V(); this.hasRacket = false; this.huntT = 0; this.errand = null; this.bend = 0; this.state = 'calm';
     for (const z of this.zones) { z.blood = TUNE.zoneBlood; z.welts?.forEach(w => w.removeFromParent()); z.welts = []; }
     this.pose(0);
   }
@@ -140,7 +140,7 @@ class Person {
     const floor = hard * 38;
     if (up > .5) this.sus = Math.min(100, this.sus + up * dt); else if (this.sus > floor) this.sus = Math.max(floor, this.sus - T.calmDown * dt * (this.mode === 'hunt' ? .8 : 1)); else this.sus = Math.min(floor, this.sus + dt * 2);
     if (before < 40 && this.sus >= 40) G.say(this, mine ? 'bite' : 'notice');
-    this.state = this.attack ? 'swatting' : this.mode === 'hunt' ? 'hunting' : this.sus >= T.attackAt ? 'about to swat' : this.sus >= 40 ? 'suspicious' : 'calm';
+    this.state = this.attack ? 'swatting' : this.mode === 'errand' ? 'lighting a coil' : this.mode === 'hunt' ? 'hunting' : this.sus >= T.attackAt ? 'about to swat' : this.sus >= 40 ? 'suspicious' : 'calm';
     if (this.def.racket && !this.hasRacket && hard > T.racketFrom && this.mode === 'hunt') { this.hasRacket = true; G.say(this, 'racket', true); }
 
     // Getting up, hunting, sitting down
@@ -149,7 +149,14 @@ class Person {
     const turn = (x, z, sp) => { let a = Math.atan2(x - this.pos.x, z - this.pos.z) - this.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); this.yaw += clamp(a, -sp * dt, sp * dt); return Math.abs(a); };
     const go = (x, z, sp) => { const dx = x - this.pos.x, dz = z - this.pos.z, D = Math.hypot(dx, dz), s = Math.min(D, sp * dt); if (D > .001) { this.pos.x += dx / D * s; this.pos.z += dz / D * s; } this.walk += s * 5.2; this.moving = s / Math.max(dt, .001); return D < .03; };
     this.moving = 0;
-    if (this.mode === 'rise') { this.st = Math.min(1, this.st + dt * 1.7); if (go(S.x, S.z, .9) && this.st >= 1) { this.mode = 'hunt'; this.huntT = 0; } }
+    if (this.errand && this.mode !== 'errand' && !this.attack) { this.mode = 'errand'; this.errand.up = this.st >= 1; G.say(this, 'coil', true); }
+    if (this.mode === 'errand') {
+      // Fetching the mosquito coil: get up, walk over, crouch, light it, then go after you
+      const E = this.errand;
+      if (!E.up) { this.st = Math.min(1, this.st + dt * 1.7); E.up = go(S.x, S.z, .9) && this.st >= 1; }
+      else if (!this.attack && (E.lay > 0 || go(E.at.x, E.at.z, 1))) { turn(E.spot.x, E.spot.z, 5); const was = E.lay; E.lay += dt; this.bend = smooth(clamp(E.lay < 1.3 ? E.lay / .7 : (2 - E.lay) / .7, 0, 1)); if (was < 1.2 && E.lay >= 1.2) E.done(); if (E.lay >= 2) { this.bend = 0; this.errand = null; this.mode = 'hunt'; this.huntT = 0; } }
+      else turn(E.at.x, E.at.z, 5);
+    } else if (this.mode === 'rise') { this.st = Math.min(1, this.st + dt * 1.7); if (go(S.x, S.z, .9) && this.st >= 1) { this.mode = 'hunt'; this.huntT = 0; } }
     else if (this.mode === 'hunt') {
       this.huntT += dt;
       if (this.heardAgo < 2.5) { turn(this.heard.x, this.heard.z, 3.4); const D = Math.hypot(this.heard.x - this.pos.x, this.heard.z - this.pos.z); if (D > .42 && !this.attack) { const x = clamp(this.heard.x, W.x0, W.x1), z = clamp(this.heard.z, W.z0, W.z1); go(x, z, .75 + hard * .45); } }
@@ -160,7 +167,7 @@ class Person {
     else if (this.mode === 'sitdown') { let a = seat.yaw - this.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); this.yaw += clamp(a, -5 * dt, 5 * dt); if (Math.abs(a) < .3) { this.st = Math.max(0, this.st - dt * 1.5); if (go(seat.x, seat.z, .7) && this.st <= 0) { this.mode = 'sit'; this.yaw = seat.yaw; } } }
 
     // Swatting
-    if (!this.attack && this.cool < 0 && this.sus >= T.attackAt && this.heardAgo < .4 && this.mode !== 'sitdown' && this.mode !== 'rise') {
+    if (!this.attack && this.cool < 0 && this.sus >= T.attackAt && this.heardAgo < .4 && this.mode !== 'sitdown' && this.mode !== 'rise' && !(this.errand && this.errand.lay > 0)) {
       const c = this.world(V(0, this.chestY, 0)), reach = (.72 + (this.racketOut ? .27 : 0)) * this.k;
       if (c.distanceTo(m.pos) < reach) this.startAttack(m, mine, hard);
     }
@@ -195,10 +202,10 @@ class Person {
   pose(dt, G) {
     const k = this.k, s = smooth(this.st), R = this.root, t = this.t, A = this.attack; R.position.copy(this.pos); R.rotation.y = this.yaw; R.updateMatrixWorld(true);
     const m = G && G.mosquito, seatY = (this.def.seat.y + .085) / k, boy = this.def.look === 'boy', uncle = this.def.look === 'uncle';
-    const py = lerp(seatY, .9, s) + Math.abs(Math.sin(this.walk)) * .012 * s, breath = Math.sin(t * 1.7) * .004;
+    const bend = this.bend, py = lerp(lerp(seatY, .9, s), .42, bend) + Math.abs(Math.sin(this.walk)) * .012 * s, breath = Math.sin(t * 1.7) * .004;
     // Lean toward the thing being swatted
     let want = V(); if (A) { const l = this.local(A.target); l.y = 0; if (l.length() > .3) want.copy(l).normalize().multiplyScalar(.24 * smooth(clamp(A.t / A.wind, 0, 1))); } this.lean.lerp(want, 1 - Math.exp(-dt * 12));
-    const lean0 = lerp(uncle ? -.2 : boy ? .2 : .1, .03, s), pel = V(0, py, 0), up = V(this.lean.x, 1, lean0 + this.lean.z).normalize(), at = (h, x = 0, z = 0) => pel.clone().addScaledVector(up, h).add(V(x, 0, z));
+    const lean0 = lerp(lerp(uncle ? -.2 : boy ? .2 : .1, .03, s), .8, bend), pel = V(0, py, 0), up = V(this.lean.x, 1, lean0 + this.lean.z).normalize(), at = (h, x = 0, z = 0) => pel.clone().addScaledVector(up, h).add(V(x, 0, z));
     this.place(this.hips, V(-.075, py, 0), V(1, 0, 0)); this.hips.g.position.x = -.1; this.place(this.torso, at(.04), up); this.torso.g.scale.setScalar(1 + breath); const nb = at(.5); this.place(this.neck, nb, V(up.x, 1, up.z + .1).normalize()); this.chestY = nb.y - .1;
     // Legs
     for (const L of this.legs) {
@@ -214,6 +221,7 @@ class Person {
       if (!uncle && !this.st && calmProp) { n = V(-a.side * .8, 0, -.5); w.y += Math.sin(t * 9 + a.side) * .003; }
       if (this.mode === 'hunt' && !A) { w = V(a.side * .22, py + .25 + Math.sin(t * 2 + a.side) * .03, .3); n = V(-a.side, 0, .2); }
       if (!A && this.sus > 45 && this.st < .3 && a.side < 0 && Math.sin(t * .9) > .2) { w = nb.clone().add(V(-.17 + Math.sin(t * 9) * .05, .13, .1)); n = V(1, 0, 0); } // waving at the ear
+      if (this.errand && a.side > 0) { const E = this.errand; w = V(.1, py + .3, .34); if (E.lay > 0) { const f = this.local(V(E.spot.x, .1, E.spot.z)); w.lerp(f, bend); } n = V(0, 1, .2); } // the coil, held out in front
       if (A && (A.clap || a.side === A.side)) {
         const T = this.local(A.target), f = T.clone().sub(sh).normalize(), off = this.racketOut ? .3 : .075, hit = T.clone().addScaledVector(f, -off), wk = smooth(clamp(A.t / (A.wind * .75), 0, 1));
         const from = A.clap ? V(a.side * .34, .06, -.02) : V(a.side * .16, .24, -.16).addScaledVector(f, -.08); n = A.clap ? V(-a.side, 0, 0) : from.clone().multiplyScalar(-1).normalize(); if (A.clap) hit.add(V(a.side * .02, -.0, 0));

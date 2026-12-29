@@ -30,13 +30,14 @@ class Sound {
   }
   mute(m) { this.off = m; if (this.c) this.out.gain.value = m ? 0 : this.level; if (m) this.quiet?.pause(); else this.unlock(); }
   tick(m, tvDist, t, live) {
-    if (!this.c) return; const n = this.c.currentTime, f = 395 + m.vel.length() * 95 + Math.sin(t * 23) * 9;
+    if (!this.c) return; const n = this.c.currentTime, f = 395 + m.vel.length() * 95 + Math.sin(t * 23) * 9 + Math.sin(t * 2.6) * 70 * m.smoke;
     this.w.forEach(([s, k]) => s.frequency.setTargetAtTime(f * k, n, .04)); this.wg.gain.setTargetAtTime(live && !m.dead ? m.loud * .13 : 0, n, .05);
     this.tv.gain.setTargetAtTime(.05 / (1 + tvDist * tvDist) * (1 + Math.sin(t * 7) * .5 * Math.sin(t * 2.3)), n, .1); this.gulp.gain.setTargetAtTime(m.sucking ? Math.max(0, Math.sin(t * 13)) * .5 : 0, n, .02);
   }
   burst(type, f0, f1, q, g, dur, att = .003) { if (!this.c) return; const c = this.c, n = c.currentTime, s = c.createBufferSource(), b = c.createBiquadFilter(), a = c.createGain(); s.buffer = this.nb; b.type = type; b.Q.value = q; b.frequency.setValueAtTime(f0, n); b.frequency.exponentialRampToValueAtTime(f1, n + dur); a.gain.setValueAtTime(.0001, n); a.gain.exponentialRampToValueAtTime(g, n + att); a.gain.exponentialRampToValueAtTime(.0001, n + dur); s.connect(b); b.connect(a); a.connect(this.out); s.start(n, Math.random()); s.stop(n + dur + .05); }
   whoosh(d) { this.burst('bandpass', 200, 1500, 1.6, .5, d + .12, d * .95); }
   slap(near) { this.burst('bandpass', 1900, 500, .7, .5 + near, .13); this.burst('lowpass', 260, 60, .7, .6 + near, .2); }
+  strike() { this.burst('highpass', 1800, 4200, .8, .5, .35, .02); }
   zap() { for (let i = 0; i < 6; i++) setTimeout(() => this.burst('highpass', 3000, 6000, 1, .7, .05), i * 55); }
   note(f, d = .12, g = .12) { if (!this.c) return; const c = this.c, n = c.currentTime, s = c.createOscillator(), a = c.createGain(); s.type = 'triangle'; s.frequency.value = f; a.gain.setValueAtTime(g, n); a.gain.exponentialRampToValueAtTime(.0001, n + d); s.connect(a); a.connect(this.out); s.start(); s.stop(n + d); }
 }

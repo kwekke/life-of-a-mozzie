@@ -37,6 +37,7 @@ const TEX = {
   }, [2, 1]),
   stripes: () => canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#f0b429'; g.fillRect(0, 0, w, h); g.fillStyle = '#1f5d8c'; for (let y = 0; y < h; y += 64) g.fillRect(0, y, w, 28); }, [1, 1.6]),
   blob: () => canvasTex(128, 128, (g, w) => { const r = g.createRadialGradient(64, 64, 8, 64, 64, 64); r.addColorStop(0, 'rgba(30,18,10,.62)'); r.addColorStop(1, 'rgba(30,18,10,0)'); g.fillStyle = r; g.fillRect(0, 0, w, w); }),
+  smoke: () => canvasTex(128, 128, (g, w) => { for (let i = 0; i < 26; i++) { const x = 64 + rnd(26, -26), y = 64 + rnd(26, -26), q = rnd(36, 16), r = g.createRadialGradient(x, y, 0, x, y, q); r.addColorStop(0, 'rgba(255,255,255,.22)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, w, w); } }),
   // The block opposite, at night, with its common corridors
   outside: () => canvasTex(2048, 1024, (g, w, h) => {
     const s = g.createLinearGradient(0, 0, 0, h); s.addColorStop(0, '#131a3d'); s.addColorStop(.55, '#4a3560'); s.addColorStop(1, '#c4694f'); g.fillStyle = s; g.fillRect(0, 0, w, h);
