@@ -27,15 +27,17 @@ if (/[?&#]debug\b/.test(location.search + location.hash)) {
   const row = (label, ...kids) => el('div', { className: 'row' }, el('span', { textContent: label }), ...kids);
 
   const safe = el('input', { type: 'checkbox', onchange: () => { opt.safe = safe.checked; save(); } }); refresh.push(() => safe.checked = opt.safe);
+  // Test runs keep their own list of achievements; this empties it, so all of them can be earned again
+  let forgetT; const forget = button('Reset achievements', () => { G.forgetAchievements(); forget.textContent = 'Reset. Earn them again'; clearTimeout(forgetT); forgetT = setTimeout(() => forget.textContent = 'Reset achievements', 2500); }, 'main'); forget.setAttribute('aria-live', 'polite');
   const panel = el('section', { id: 'debug' },
     el('header', {}, el('h2', { textContent: 'Debug' }), button('Close', () => open(false))),
+    row('Achievements', forget),
     el('h3', { textContent: 'Features that start at a score' }),
     ...features.flatMap(f => [row(f.name, number(`${f.name} starts at`, 1000, () => f.h.from, v => { opt.from[f.name] = isNaN(v) ? f.normal : v; }), button('Test it', () => { opt.score = f.h.from; save(); begin(); }, 'main')), ...(f.h.tries ? [el('div', { className: 'tries' }, ...f.h.tries.map(t => button(t.label, () => { begin(); t.run(G); })))] : [])]),
     el('h3', { textContent: 'Every run starts with' }),
     row('Score', number('Starting score', 1000, () => opt.score, v => { opt.score = v || 0; })),
     row('Blood, µl', number('Starting blood', 5, () => opt.blood, v => { opt.blood = v || 0; })),
     el('p', { textContent: `More blood makes the family angrier. Rackets come out above ${TUNE.racketFrom * TUNE.fullAnger} µl, and they are at their worst from ${TUNE.fullAnger} µl.` }),
-    row('Achievements from test runs', button('Clear', () => G.forgetAchievements())),
     el('label', {}, safe, "Can't be killed"),
     el('footer', {}, button('Start new run', begin, 'main'), button('Use in this run', () => { apply(); open(false); resume(); }, 'running'), button('Back to normal', () => { opt = { ...NORMAL, from: {} }; save(); show(); }))
   );

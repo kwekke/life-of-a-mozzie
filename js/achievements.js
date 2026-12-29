@@ -36,7 +36,7 @@ const ACHIEVEMENTS = [
     const a = ACHIEVEMENTS.find(a => a.id === id); if (!a || earned.includes(id)) return;
     earned.push(id); fresh.add(id); save(); queue.push(a);
   };
-  G.forgetAchievements = () => { earned = []; fresh.clear(); save(); };
+  G.forgetAchievements = () => { earned = []; fresh.clear(); queue = []; left = 0; $('earned').classList.remove('on'); save(); if (m.dead) G.onOver(); };
   const tell = (on, e) => { for (const a of ACHIEVEMENTS) if (a.on === on && !earned.includes(a.id) && a.when(G, run, e)) G.earn(a.id); };
 
   // Listen in on the rules, without changing them
