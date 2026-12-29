@@ -59,7 +59,7 @@ const ACHIEVEMENTS = [
   G.onOver = () => {
     const el = (tag, className, ...kids) => { const e = document.createElement(tag); e.className = className; e.append(...kids); return e; };
     const got = earned.map(id => ACHIEVEMENTS.find(a => a.id === id)).filter(Boolean).reverse(), isNew = a => fresh.has(a.id);
-    $('feats-count').textContent = `${got.length} of ${ACHIEVEMENTS.length}`;
+    $('feats').style.display = got.length ? '' : 'none'; // nothing here may hint that there is more to find
     $('feats-list').replaceChildren(...[...got.filter(isNew), ...got.filter(a => !isNew(a))].map(a => el('li', isNew(a) ? 'new' : '', el('b', '', a.name), ...(isNew(a) ? [el('em', '', 'New')] : []), el('span', '', a.how))));
     $('feats-list').scrollTop = 0;
   };
