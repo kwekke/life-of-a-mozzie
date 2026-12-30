@@ -25,7 +25,7 @@ const ACHIEVEMENTS = [
 
 {
   const { G, hazards } = window.mozzie, m = G.mosquito, $ = id => document.getElementById(id);
-  const TOAST = 4.5, HURRY = 2.2; // seconds on screen, and when more are waiting
+  const TOAST = 3.6, HURRY = 1.8; // seconds on screen, and when more are waiting
   // Debug runs keep their own list, so testing never fills in the real one
   const key = () => G.debug ? 'mozzie-achievements-debug' : 'mozzie-achievements';
   let earned = [], fresh = new Set(), run = {}, queue = [], left = 0;
