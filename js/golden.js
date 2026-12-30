@@ -13,13 +13,13 @@ class GoldenMoments {
 
   reset() { if (this.who) this.shine(0); this.who = null; this.wait = this.first; this.t = 0; this.bits.forEach(s => s.visible = false); }
 
-  shine(k) { const s = this.who.skin; s.emissive.set('#ff9d1e'); s.emissiveIntensity = k; }
+  shine(k) { const s = this.lit; s.emissive.set('#ff9d1e'); s.emissiveIntensity = k; }
 
   start(G, kind) {
     if (this.who) return;
     const free = G.people.filter(p => p.mode === 'sit' && !p.attack && !p.errand && !p.hunt && p.sus < 65 && (kind ? p.def.golden?.includes(kind) : p.def.golden?.length));
     if (!free.length) { this.wait = 2; return; }
-    const p = this.who = pick(free); kind ||= pick(p.def.golden); p.golden = { kind, left: this.lasts }; p.sus = Math.min(p.sus, 15); this.t = 0;
+    const p = this.who = pick(free); this.lit = p.B.skin.material; kind ||= pick(p.def.golden); p.golden = { kind, left: this.lasts }; p.sus = Math.min(p.sus, 15); this.t = 0;
     G.toast(`${p.name} ${GOLDEN[kind].starts}. Double points!`, 3); G.say(p, kind, true); G.sound.note(660, .2); setTimeout(() => G.sound.note(990, .35), 120);
   }
 

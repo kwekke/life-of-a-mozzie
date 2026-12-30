@@ -45,6 +45,7 @@ class Mosquito {
     for (const x of ['x', 'y', 'z']) { if (p[x] < B.min[x] + R) { p[x] = B.min[x] + R; hit = V(); hit[x] = 1; } if (p[x] > B.max[x] - R) { p[x] = B.max[x] - R; hit = V(); hit[x] = -1; } }
     for (const b of G.room.boxes) { const c = p.clone().clamp(b.min, b.max), d = p.clone().sub(c), L = d.length(); if (L > 1e-6) { if (L < R) { d.divideScalar(L); p.copy(c).addScaledVector(d, R); hit = d; } } else { let m = 1e9, n = null; for (const x of ['x', 'y', 'z']) for (const s of [-1, 1]) { const q = s < 0 ? p[x] - b.min[x] : b.max[x] - p[x]; if (q < m) { m = q; n = V(); n[x] = s; } } p.addScaledVector(n, m + R); hit = n; } }
     for (const q of G.people) for (const z of q.zones) { const u = zoneProbe(z, p); if (u.d < R) { const n = u.n.clone().transformDirection(z.g.matrixWorld); p.addScaledVector(n, R - u.d); const vn = this.vel.dot(n); if (vn < 0) this.vel.addScaledVector(n, -vn); } }
+    p.clamp(B.min, B.max); p.y = Math.max(p.y, B.min.y + .012); // a foot must not push you through the floor
     if (hit) { const vn = this.vel.dot(hit); if (vn < 0) this.vel.addScaledVector(hit, -vn); this.wallN = hit; if (I.glide && !this.landed) { this.landed = true; G.first('land', 'Landed. You are silent here.'); } }
     const flap = I.glide || this.landed ? 0 : (.38 + .62 * clamp(this.vel.length() / 1.4, 0, 1)) * (1 + T.bellyLoud * this.full); this.loud = lerp(this.loud, flap, 1 - Math.exp(-dt * 12));
   }
