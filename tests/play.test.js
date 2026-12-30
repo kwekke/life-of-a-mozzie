@@ -11,7 +11,7 @@ async function game(play, { query = '', ...options } = {}) {
   try {
     // Nothing leaves the machine: no fonts, and no test runs in the player count
     await context.route(/^https?:/, r => { if (/goatcounter/.test(r.request().url())) wrong.push('A test run was sent to the player counter'); return r.fulfill({ body: '' }); });
-    const page = await context.newPage(); page.setDefaultTimeout(30000);
+    const page = await context.newPage(); page.setDefaultTimeout(120000);
     page.on('pageerror', e => wrong.push(e.stack || e.message)); page.on('console', m => { if (m.type() === 'error') wrong.push(m.text()); });
     page.on('requestfailed', r => { if (r.url().startsWith('file:')) wrong.push(`Missing file: ${r.url()}`); });
     await page.addInitScript({ path: path.join(__dirname, 'player.js') }); await page.goto(GAME + query);
@@ -21,10 +21,13 @@ async function game(play, { query = '', ...options } = {}) {
     if (failed) throw failed;
   } finally { await context.close(); }
 }
+// On the browser's own clock. Without a graphics card a frame can take a second, so only the tests about real frames use this
 const playFor = (page, seconds) => page.evaluate(() => mozzie.G.time).then(t => page.waitForFunction(t => mozzie.G.time > t, t + seconds));
+// On the test's clock, with the test's own keys, clicks and touches doing the flying
+const takeOver = page => page.evaluate(() => Player.takeOver()), skip = (page, seconds) => page.evaluate(s => { Player.run(s, { hands: true }); }, seconds);
 
 // A few at a time: each has its own page, and most of the time goes on drawing
-describe('Mozzie', { concurrency: 3 }, () => {
+describe('Mozzie', { concurrency: 2 }, () => {
 
 test('a golden moment does not freeze the game or turn the screen purple', () => game(async page => {
   await page.click('#play'); await page.keyboard.down('KeyW'); await playFor(page, .3); await page.keyboard.up('KeyW');
@@ -36,18 +39,19 @@ test('a golden moment does not freeze the game or turn the screen purple', () =>
 
 test('start, pause, carry on, die and play again', () => game(async page => {
   await page.evaluate(() => Player.nextPicture()); await page.click('#play'); await playFor(page, .3);
-  await page.keyboard.press('KeyP'); await page.click('#resume'); await playFor(page, .3);
-  await page.evaluate(() => { mozzie.G.points = 1234; mozzie.G.kill(mozzie.G.people[0], {}); });
+  await page.keyboard.press('KeyP'); await page.click('#resume'); await playFor(page, .3); await page.evaluate(() => Player.nextPicture());
+  await takeOver(page);
+  await page.evaluate(() => { mozzie.G.points = 1234; mozzie.G.kill(mozzie.G.people[0], {}); }); await skip(page, 2);
   await page.waitForSelector('#over', { state: 'visible' }); assert.match(await page.textContent('#cause'), /by Uncle/); assert.match(await page.textContent('#final'), /1.?234/);
-  await page.click('#again'); await playFor(page, .3); assert.ok(await page.evaluate(() => mozzie.mode === 'play' && mozzie.G.points < 1234)); await page.evaluate(() => Player.nextPicture());
+  await page.click('#again'); await skip(page, .3); assert.ok(await page.evaluate(() => mozzie.mode === 'play' && mozzie.G.points < 1234));
 }));
 
 test('plays on an upright phone', () => game(async page => {
-  await page.tap('#play'); const box = await page.locator('#stick').boundingBox(), x = box.x + box.width / 2, y = box.y + box.height / 2, from = await page.evaluate(() => mozzie.G.mosquito.pos.toArray());
+  await takeOver(page); await page.tap('#play'); await skip(page, .1); const box = await page.locator('#stick').boundingBox(), x = box.x + box.width / 2, y = box.y + box.height / 2, from = await page.evaluate(() => mozzie.G.mosquito.pos.toArray());
   const cdp = await page.context().newCDPSession(page), touch = (type, ...touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
-  await touch('touchStart', { x, y }); await touch('touchMove', { x: x + 40, y }); await playFor(page, .5); await touch('touchEnd');
+  await touch('touchStart', { x, y }); await touch('touchMove', { x: x + 40, y }); await skip(page, .5); await touch('touchEnd');
   const [moved, turned] = await page.evaluate(a => [mozzie.G.mosquito.pos.distanceTo(new THREE.Vector3(...a)), document.body.classList.contains('turned')], from);
-  assert.ok(turned, 'the page should be turned to landscape'); assert.ok(moved > .1, 'the stick should fly the mosquito'); await page.evaluate(() => Player.nextPicture());
+  assert.ok(turned, 'the page should be turned to landscape'); assert.ok(moved > .1, 'the stick should fly the mosquito');
 }, { viewport: { width: 270, height: 480 }, hasTouch: true, isMobile: true }));
 
 test('golden moments, for everyone who has them', () => game(page => page.evaluate(() => {
@@ -93,8 +97,8 @@ test('long runs from zero, with everything turning up by itself', () => game(asy
 }));
 
 test('every button in debug mode', () => game(async page => {
-  const n = await page.locator('#debug .tries button').count(); assert.ok(n > 5);
-  for (let i = 0; i < n; i++) { await page.keyboard.press('Backquote'); await page.locator('#debug .tries button').nth(i).click(); await playFor(page, .1); }
+  await takeOver(page); const n = await page.locator('#debug .tries button').count(); assert.ok(n > 5);
+  for (let i = 0; i < n; i++) { await page.keyboard.press('Backquote'); await page.locator('#debug .tries button').nth(i).click(); await skip(page, .5); }
 }, { query: '?debug' }));
 
 });

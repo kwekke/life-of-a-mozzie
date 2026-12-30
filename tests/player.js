@@ -17,13 +17,14 @@ window.Player = {
     this.bot = null; mozzie.begin(); G.points = points;
   },
 
-  // Plays for some seconds of game time, or until something happens. Any error in the game comes straight out of here
-  run(seconds, { prey, until } = {}) {
+  // Plays for some seconds of game time, or until something happens. Any error in the game comes straight out of here.
+  // hands: leaves the controls to the test
+  run(seconds, { prey, until, hands = false } = {}) {
     const dt = 1 / 60, { G } = mozzie;
     for (let i = 0; i < seconds * 60; i++) {
       if (until?.()) return true;
       this.now += dt; for (const t of this.timers.filter(t => t.at <= this.now)) { this.timers.splice(this.timers.indexOf(t), 1); t.fn(); }
-      if (mozzie.mode === 'play' && !G.mosquito.dead) this.fly(dt, prey);
+      if (!hands && mozzie.mode === 'play' && !G.mosquito.dead) this.fly(dt, prey);
       mozzie.step(dt); this.checkPlace();
       if (i % 6 === 0) mozzie.hud(dt * 6);
       if (i % 600 === 599) { mozzie.draw(); this.checkPicture(); }
