@@ -27,3 +27,13 @@ The settings are remembered in that browser, only apply while `?debug` is in the
 ## Achievements
 
 Players find these by playing: a toast appears when one is earned, and the end screen lists all the ones they have earned, with the new ones marked. They are listed in `js/achievements.js`, with notes at the top on how to add one. Test runs in debug mode keep a separate list, so they never fill in the real one.
+
+## Counting players
+
+`js/counter.js` counts players with [GoatCounter](https://www.goatcounter.com), which uses no cookies and does not identify anyone. It is off until `COUNTER_CODE` in `js/config.js` holds a GoatCounter site code. The numbers are then at `https://<code>.goatcounter.com`:
+
+- `/`: people who opened the game
+- `played`: people who started at least one run
+- `run`: all runs started
+
+The same person coming back after about 8 hours, or on another device, counts again. Debug runs and local copies are not counted. To leave out your own visits, open the game once with `#toggle-goatcounter` at the end of the address, on each device you use.
