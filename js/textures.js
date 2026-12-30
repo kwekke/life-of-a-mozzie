@@ -29,8 +29,6 @@ const TEX = {
   weave: (a, b, rep) => canvasTex(128, 128, (g, w, h) => {
     for (let x = 0; x < 16; x++) for (let y = 0; y < 16; y++) { g.fillStyle = (x + y) % 2 ? a : b; g.fillRect(x * 8, y * 8, 8, 8); g.fillStyle = 'rgba(0,0,0,.14)'; (x + y) % 2 ? g.fillRect(x * 8, y * 8 + 6, 8, 2) : g.fillRect(x * 8 + 6, y * 8, 2, 8); }
   }, rep),
-  skin: (base, dots) => canvasTex(512, 512, (g, w, h) => { g.fillStyle = base; g.fillRect(0, 0, w, h); speckle(g, w, h, 900, dots, 3, 16, .07); speckle(g, w, h, 5000, dots, .6, 1.5, .3); }, [2, 2]),
-  pores: () => { const t = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#999'; g.fillRect(0, 0, w, h); speckle(g, w, h, 1700, ['#444', '#666', '#ccc'], .8, 2.4, .6); }, [5, 9]); t.colorSpace = THREE.NoColorSpace; return t; },
   floral: () => canvasTex(512, 512, (g, w, h) => {
     g.fillStyle = '#b03a5b'; g.fillRect(0, 0, w, h);
     for (let i = 0; i < 46; i++) { const x = rnd(w), y = rnd(h), r = rnd(30, 14); g.fillStyle = pick(['#ffd9a0', '#fff1e4', '#f58f7c', '#6fb7a8']); for (let k = 0; k < 5; k++) { g.beginPath(); g.ellipse(x + Math.cos(k * 1.257) * r * .6, y + Math.sin(k * 1.257) * r * .6, r * .5, r * .34, k * 1.257, 0, 7); g.fill(); } g.fillStyle = '#7c1f3b'; g.beginPath(); g.arc(x, y, r * .2, 0, 7); g.fill(); }

@@ -14,9 +14,9 @@ function ik(a, target, l1, l2, pole) {
 
 // sleeves: only when they differ from the top. The clothes painted in js/textures.js have their front at the edges of the picture
 const LOOKS = {
-  uncle: { skin: '#b97f55', dots: ['#7a4527', '#d9a077', '#a05a38'], top: () => mat('#fff', { map: TEX.singlet('#b97f55'), roughness: .95 }), shorts: () => mat('#fff', { map: TEX.pyjama(), roughness: .95 }), sleeve: 0, belly: .034, hair: 'bald', hairs: true, glasses: true },
-  auntie: { skin: '#d6a27a', dots: ['#a8663f', '#f0c7a2', '#c27f56'], top: () => mat('#fff', { map: TEX.floral(), roughness: .9 }), shorts: () => mat('#fff', { map: TEX.floral(), roughness: .9 }), sleeve: .55, belly: .015, hair: 'perm', lips: '#b3243c' },
-  boy: { skin: '#c98f63', dots: ['#8d532f', '#e6b287', '#b06c43'], top: () => mat('#fff', { map: TEX.greenTee(), roughness: .95 }), sleeves: () => mat('#fff', { map: TEX.plain('#3a5229'), roughness: .95 }), shorts: () => mat('#fff', { map: TEX.sports('#17181b', '#17181b'), roughness: .8 }), sleeve: .6, belly: 0, hair: 'crew' },
+  uncle: { skin: '#ab8069', age: 1, stubble: .55, top: () => mat('#fff', { map: TEX.singlet('#a0755f'), roughness: .95 }), shorts: () => mat('#fff', { map: TEX.pyjama(), roughness: .95 }), sleeve: 0, belly: .034, hair: 'bald', hairs: true, glasses: true },
+  auntie: { skin: '#cda792', age: .6, stubble: 0, top: () => mat('#fff', { map: TEX.floral(), roughness: .9 }), shorts: () => mat('#fff', { map: TEX.floral(), roughness: .9 }), sleeve: .55, belly: .015, hair: 'perm', lips: '#b3243c' },
+  boy: { skin: '#c19b83', age: 0, stubble: 0, top: () => mat('#fff', { map: TEX.greenTee(), roughness: .95 }), sleeves: () => mat('#fff', { map: TEX.plain('#3a5229'), roughness: .95 }), shorts: () => mat('#fff', { map: TEX.sports('#17181b', '#17181b'), roughness: .8 }), sleeve: .6, belly: 0, hair: 'crew' },
   // Shares the boy's body: only the clothes and hair are used
   girl: { top: () => mat('#fff', { map: TEX.classTee(), roughness: .95 }), sleeves: () => mat('#fff', { map: TEX.plain('#ffc94d') }), shorts: () => mat('#fff', { map: TEX.sports('#1c2f6b', '#f7f6f1'), roughness: .6 }), hair: 'ponytail' }
 };
@@ -28,7 +28,7 @@ class Person {
     Object.assign(this, { def, room, name: def.name, k: def.scale });
     const L = this.look = LOOKS[def.look];
     this.root = new THREE.Group(); this.root.scale.setScalar(def.scale); scene.add(this.root);
-    this.skin = mat('#fff', { map: TEX.skin(L.skin, L.dots), bumpMap: TEX.pores(), bumpScale: 1.1, roughness: .58 });
+    this.skin = Skin.material(L.skin, L.age);
     this.top = L.top(); this.sleeves = L.sleeves ? L.sleeves() : this.top; this.shorts = L.shorts(); this.zones = [];
     // Everyone who can turn up in this seat. They share one body, so the bite zones never change
     this.outfits = [def, def.or].filter(Boolean).map(o => { const l = LOOKS[o.look], own = l === L; return { name: o.name, voice: VOICES[o.look] || {}, map: own ? this.top.map : l.top().map, sleeves: l.sleeves && (own ? this.sleeves : l.sleeves()).map, shorts: own ? this.shorts.map : l.shorts().map, hair: new THREE.Group() }; });
@@ -49,11 +49,13 @@ class Person {
       if (grow) p.push(new THREE.Vector2(r(t1) + grow, t1 * len), new THREE.Vector2(r(t1) - .002, t1 * len)); else cap(len, r2, 1);
       const x = new THREE.Mesh(new THREE.LatheGeometry(p, 28), m); x.castShadow = x.receiveShadow = true; g.add(x); return x;
     };
-    if (o.cloth) lathe(0, 1, 0, o.cloth).scale.set(o.wide || 1, 1, o.deep || 1); else lathe(0, 1, 0, this.skin);
+    if (o.cloth) lathe(0, 1, 0, o.cloth).scale.set(o.wide || 1, 1, o.deep || 1); else Skin.blush(lathe(0, 1, 0, this.skin).geometry, (x, y) => [/calf|forearm/.test(name) ? .32 * Math.exp(-((y / .05) ** 2)) : /foot/.test(name) ? .2 : 0, 0, 0]);
     if (o.cover) lathe(0, o.cover, .013, o.coverMat);
     if (o.hairs) {
-      const n = 230, h = new THREE.InstancedMesh(new THREE.CylinderGeometry(.00012, .0004, .014, 4), mat('#1d130d'), n), q = new THREE.Object3D();
-      for (let i = 0; i < n; i++) { const t = rnd(.95, .08), a = rnd(6.283), R = r(t); q.position.set(Math.cos(a) * (R + .004), t * len, Math.sin(a) * (R + .004)); q.quaternion.setFromUnitVectors(UP, V(Math.cos(a), 1.3 + rnd(.8), Math.sin(a)).normalize()); q.updateMatrix(); h.setMatrixAt(i, q.matrix); }
+      // Dark hairs on the hairy, down on everyone else. Each one tapers and bends
+      const dark = o.hairs === true, n = dark ? 420 : 320, geo = new THREE.CylinderGeometry(.00002, dark ? .00016 : .00007, 1, 4, 4), bp = geo.attributes.position; for (let i = 0; i < bp.count; i++) { const y = bp.getY(i) + .5; bp.setXYZ(i, bp.getX(i) + y * y * .0025, y, bp.getZ(i)); }
+      const h = new THREE.InstancedMesh(geo, mat(dark ? '#1d130d' : '#6b4a33', { roughness: .6 }), n), q = new THREE.Object3D();
+      for (let i = 0; i < n; i++) { const t = rnd(.95, .08), a = rnd(6.283), R = r(t) * (.995); q.position.set(Math.cos(a) * R, t * len, Math.sin(a) * R); q.quaternion.setFromUnitVectors(UP, V(Math.cos(a) + rnd(.3, -.3), 1.5 + rnd(1.2), Math.sin(a) + rnd(.3, -.3)).normalize()); q.scale.set(1, dark ? rnd(.015, .006) : rnd(.006, .003), 1); q.updateMatrix(); h.setMatrixAt(i, q.matrix); }
       g.add(h);
     }
     const z = { name, person: this, g, len, r, skin: !o.cloth, from: o.cover ? o.cover + .05 : 0, blood: TUNE.zoneBlood, itch: spotOf(name).itch, wide: o.wide || 1, deep: o.deep || 1, side: o.side || 0 };
@@ -68,10 +70,10 @@ class Person {
     for (const side of [-1, 1]) {
       const n = side < 0 ? 'right' : 'left';
       const up = this.limb(n + ' upper arm', .27, .05, .038, .004, { side, cover: s, coverMat: this.sleeves });
-      const lo = this.limb(n + ' forearm', .235, .039, .026, .005, { side, hairs: L.hairs });
+      const lo = this.limb(n + ' forearm', .235, .039, .026, .005, { side, hairs: L.hairs || 'down' });
       const h = this.hand(side); this.arms.push({ side, up, lo, hand: h, pos: V(), swing: 0 });
       const th = this.limb(n + ' thigh', .42, .078, .056, .004, { side, cover: .72, coverMat: this.shorts });
-      const sh = this.limb(n + ' calf', .4, .05, .034, .014, { side, hairs: L.hairs });
+      const sh = this.limb(n + ' calf', .4, .05, .034, .014, { side, hairs: L.hairs || 'down' });
       // The ankle is the thin end of the calf, a hair wider so it wins there
       const an = new THREE.Group(); an.position.y = .31; sh.g.add(an); this.zones.push({ ...sh, name: n + ' ankle', g: an, len: .09, r: t => sh.r(.775 + .225 * t) + .002, itch: spotOf('ankle').itch });
       const ft = this.limb(n + ' foot', .15, .036, .03, .004, { side });
@@ -119,8 +121,8 @@ class Person {
     const g = new THREE.Group(); this.root.add(g);
     const part = (geo, x, y, z, sx, sy, sz, rz = 0) => { const m = new THREE.Mesh(geo, this.skin); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.rotation.z = rz; m.castShadow = true; g.add(m); return m; };
     const ball = new THREE.SphereGeometry(1, 18, 14), cap = new THREE.CapsuleGeometry(1, 3.6, 6, 12);
-    part(ball, 0, .045, 0, .04, .052, .017);
-    [[-.028, .068], [-.0095, .078], [.0095, .074], [.027, .06]].forEach(([x, l]) => { part(cap, x, .09 + l * .22, .001, .0088, l * .1, .0085); part(cap, x * 1.05, .092 + l * .62, .004, .0078, l * .09, .0076); });
+    part(ball, 0, .045, 0, .04, .052, .017); const tipped = Skin.blush(cap.clone(), () => [.3, 0, 0]);
+    [[-.028, .068], [-.0095, .078], [.0095, .074], [.027, .06]].forEach(([x, l]) => { part(cap, x, .09 + l * .22, .001, .0088, l * .1, .0085); part(tipped, x * 1.05, .092 + l * .62, .004, .0078, l * .09, .0076); });
     part(cap, side * .043, .05, .008, .0098, .0098, .0098, -side * .6); return g;
   }
 
@@ -129,14 +131,16 @@ class Person {
     const shape = (gr, f) => { const q = new THREE.SphereGeometry(1, 48, 36), p = q.attributes.position; for (let i = 0; i < p.count; i++) { let x = p.getX(i), y = p.getY(i), z = p.getZ(i); const jaw = y < 0 ? 1 + y * .27 : 1; z *= z > 0 ? 1 - .1 * Math.max(0, z - .6) : 1.06; p.setXYZ(i, x * .078 * jaw * gr, y * .112 * gr, z * .092 * (y < 0 ? 1 + y * .1 : 1) * gr); } if (f) { const ix = q.index.array, o = []; for (let i = 0; i < ix.length; i += 3) { let ok = true; for (let j = 0; j < 3; j++) { const v = ix[i + j]; if (!f(p.getX(v) / .078, p.getY(v) / .112, p.getZ(v) / .092)) ok = false; } if (ok) o.push(ix[i], ix[i + 1], ix[i + 2]); } q.setIndex(o); } q.computeVertexNormals(); return q; };
     let into = g; const put = (geo, m, x, y, z, sx = 1, sy = 1, sz = 1) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.castShadow = true; into.add(o); return o; };
     const ball = new THREE.SphereGeometry(1, 20, 16), white = mat('#f7f2ea', { roughness: .15 }), dk = mat('#1b100b', { roughness: .1 }), hairM = mat(L.hair === 'bald' ? '#b9b4ab' : L.hair === 'perm' ? '#54231c' : '#15110f', { roughness: .8, side: THREE.DoubleSide });
-    put(shape(1), this.skin, 0, 0, 0);
-    put(ball, this.skin, 0, -.018, .092, .0165, .013, .015); put(ball, this.skin, 0, .004, .086, .009, .026, .011); for (const s of [-1, 1]) put(ball, this.skin, s * .012, -.021, .088, .009, .008, .009);
+    // Cheeks, eye sockets and beard, in head heights and widths
+    const spot = (x, y, z, X, Y, Z, w) => Math.exp(-((x - X) ** 2 + (y - Y) ** 2 + (z - Z) ** 2) / w), rosy = Skin.blush(ball.clone(), () => [.24, 0, 0]), socket = Skin.blush(ball.clone(), () => [.12, .22, 0]);
+    put(Skin.blush(shape(1), (x, y, z) => { const a = Math.abs(x) / .078, b = y / .112, c = z / .092; return [.5 * spot(a, b, c, .6, -.22, .75, .09) + .15 * spot(a, b, c, 0, -.7, .7, .1), .4 * spot(a, b, c, .38, .1, .9, .025) + .12 * spot(a, b, c, 0, -.62, .8, .03), L.stubble * smooth(clamp((-.3 - b) / .25, 0, 1)) * smooth(clamp((c + .1) / .4, 0, 1))]; }), this.skin, 0, 0, 0);
+    put(rosy, this.skin, 0, -.018, .092, .0165, .013, .015); put(ball, this.skin, 0, .004, .086, .009, .026, .011); for (const s of [-1, 1]) put(rosy, this.skin, s * .012, -.021, .088, .009, .008, .009);
     this.lids = [];
     for (const s of [-1, 1]) {
       put(ball, white, s * .029, .016, .071, .0145, .0105, .012); put(ball, dk, s * .028, .015, .0805, .0058, .0062, .0035);
-      this.lids.push(put(ball, this.skin, s * .029, .0235, .0715, .0165, .0085, .0135)); put(ball, this.skin, s * .029, .006, .071, .015, .004, .0115);
+      this.lids.push(put(socket, this.skin, s * .029, .0235, .0715, .0165, .0085, .0135)); put(socket, this.skin, s * .029, .006, .071, .015, .004, .0115);
       const br = put(ball, hairM, s * .031, .04, .079, .018, .0032, .005); br.rotation.z = -s * .12; (this.brows ||= []).push(br);
-      const ear = put(new THREE.TorusGeometry(.014, .0055, 10, 20), this.skin, s * .079, .003, -.004, .85, 1.35, 1); ear.rotation.y = s * 1.25; put(ball, this.skin, s * .076, .003, -.004, .005, .016, .011);
+      const ear = put(Skin.blush(new THREE.TorusGeometry(.014, .0055, 10, 20), () => [.4, 0, 0]), this.skin, s * .079, .003, -.004, .85, 1.35, 1); ear.rotation.y = s * 1.25; put(rosy, this.skin, s * .076, .003, -.004, .005, .016, .011);
     }
     const lip = mat(L.lips || '#96493c', { roughness: .5 }); this.mouth = put(ball, lip, 0, -.052, .08, .022, .0042, .008); put(ball, L.lips ? lip : mat('#a85a49'), 0, -.058, .079, .017, .0045, .008);
     into = this.outfits[0].hair; g.add(into);
