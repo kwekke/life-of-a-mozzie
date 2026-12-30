@@ -78,10 +78,7 @@ body{--eb:0px;--er:0px}.is-touch{--eb:18px}.is-touch.turned{--eb:0px;--er:18px}
 #earned{position:absolute;left:50%;bottom:calc(74px + var(--b));transform:translate(-50%,14px);width:max-content;max-width:min(80%,280px);padding:8px 18px 9px;border-radius:12px;background:rgba(28,18,48,.88);border:2px solid var(--lamp);text-align:center;opacity:0;transition:opacity .25s,transform .25s}
 #earned.on{opacity:1;transform:translate(-50%,0)}
 #earned b,#feats b,#feats h3{font:700 22px/1.1 "Passion One",sans-serif;color:var(--lamp)}#earned b,#earned span{display:block}#earned span{font-size:14px;line-height:1.3}
-/* On a computer the screen is bigger and further away, so these are too */
-#earned small{display:none}
-body:not(.short) #earned{bottom:max(16%,84px);max-width:min(86%,460px);padding:12px 30px 15px;border-width:3px;border-radius:16px;background:rgba(28,18,48,.94);box-shadow:0 8px 30px rgba(0,0,0,.45)}
-body:not(.short) #earned small{display:block;font:700 15px/1.3 Figtree,system-ui,sans-serif;color:var(--teal)}body:not(.short) #earned b{font-size:38px}body:not(.short) #earned span{font-size:18px}
+/* The end-screen list is bigger on a computer */
 body:not(.short) #feats{width:min(38%,440px)}body:not(.short) #feats h3{font-size:32px}body:not(.short) #feats b{font-size:25px}body:not(.short) #feats li span{font-size:16px}
 .short #earned{bottom:calc(52px + var(--b));padding:5px 14px 6px}.short #earned b{font-size:20px}.short #earned span{font-size:13px}
 #over{padding-right:calc(40% + 24px + var(--r));justify-content:safe center;background:linear-gradient(90deg,rgba(28,18,48,.93) 0,rgba(28,18,48,.72) 60%)}#over #final{font-size:clamp(100px,calc(var(--vw,1vw)*14),220px)}
