@@ -1,5 +1,5 @@
 // Hunts: every so often one person gets up and comes after the mosquito for a while, whether or not it has annoyed them.
-// person.hunt is {weapon, left} while it lasts. The swatting itself is in js/people.js; the repellent spray is here.
+// person.hunt is {weapon, left} while it lasts. The swatting itself is in js/people.js; the repellent spray and the thrown slipper are here.
 class Hunts {
   // o: {from: score, first: seconds before the first one, every: [min, max] seconds of peace between them, lasts: seconds}
   constructor(scene, o) {
@@ -7,10 +7,10 @@ class Hunts {
     this.tries = Object.entries(WEAPONS).map(([k, w]) => ({ label: w.label, run: G => this.start(G, k) })); // buttons in debug mode
     const map = TEX.smoke();
     for (let i = 0; i < 40; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, color: '#dff3ee', transparent: true, opacity: 0, depthWrite: false })); s.visible = false; s.userData = { v: V(), age: 99 }; scene.add(s); this.mist.push(s); }
-    this.air = V(); this.reset();
+    this.shoe = Props.slipper(); this.shoe.traverse(o => o.castShadow = true); scene.add(this.shoe); this.air = V(); this.reset();
   }
 
-  reset() { this.who = null; this.wait = this.first; this.jet = null; this.cool = 0; this.mist.forEach(s => { s.visible = false; s.userData.age = 99; }); }
+  reset() { this.toss = null; this.fly = null; this.shoeCool = 0; this.shoe.visible = false; this.who = null; this.wait = this.first; this.jet = null; this.cool = 0; this.mist.forEach(s => { s.visible = false; s.userData.age = 99; }); }
 
   start(G, weapon) {
     if (this.who) return;
@@ -18,7 +18,7 @@ class Hunts {
     // Someone already up and cross goes first, so there is one hunter at a time where possible
     const free = G.people.filter(p => (p.mode === 'sit' || p.mode === 'hunt') && !p.golden && !p.errand && !p.attack && kinds(p).length), up = free.filter(p => p.mode === 'hunt');
     if (!free.length) { this.wait = 2; return; }
-    const p = this.who = pick(up.length ? up : free), w = pick(kinds(p)), W = WEAPONS[w]; this.cool = 1;
+    const p = this.who = pick(up.length ? up : free), w = pick(kinds(p)), W = WEAPONS[w]; this.cool = 1; this.shoeCool = 2.2;
     p.hunt = { weapon: w, left: this.lasts }; p.weapon = w; if (p.mode === 'sit') p.mode = 'rise'; p.sus = Math.max(p.sus, 60);
     G.say(p, W.line, true); G.toast(`${p.name} ${W.starts}`, 3); G.sound.note(220, .25); setTimeout(() => G.sound.note(175, .4), 160);
   }
@@ -28,7 +28,37 @@ class Hunts {
     if (!p) { if (!m.dead && G.points >= this.from && (this.wait -= dt) < 0) this.start(G); }
     else if (!p.hunt) { this.who = null; this.wait = rnd(this.every[1], this.every[0]); if (!m.dead) { const w = this.weapon; G.huntsSurvived[w] = (G.huntsSurvived[w] || 0) + 1; } }
     else this.weapon = p.hunt.weapon;
-    this.spray(dt, m, G); this.drift(dt, m, G);
+    this.spray(dt, m, G); this.drift(dt, m, G); G.threat = null; this.throwing(dt, m, G); this.flying(dt, m, G);
+  }
+
+  // Too far to swing at? Draws back, which is the time to move, then throws where you were just before letting go
+  throwing(dt, m, G) {
+    this.shoeCool -= dt; const W = WEAPONS.slipper, p = this.toss?.p || G.people.find(q => q.weapon === 'slipper' && q.mode === 'hunt');
+    const drop = () => { if (this.toss) { p.aim = null; p.cock = 0; } this.toss = null; };
+    if (this.shoeCool < 0 && !this.toss) for (const q of G.people) q.empty = false; // the other slipper
+    if (!p || p.weapon !== 'slipper' || p.mode !== 'hunt' || p.attack || m.dead) return drop();
+    if (!this.toss) {
+      const d = p.world(V(0, p.chestY, 0)).distanceTo(m.pos); if (this.shoeCool > 0 || p.heardAgo > .3 || d < (.8 + W.reach) * p.k || d > W.range || m.latch?.zone.person === p) return;
+      this.toss = { p, t: 0, aim: m.pos.clone() }; G.sound.whoosh(W.throwWind);
+    }
+    const S = this.toss; S.t += dt; p.aim = S.aim; p.cock = 1; p.cool = Math.max(p.cool, .5); if (S.t < W.throwWind - TUNE.lock) S.aim.copy(m.pos).addScaledVector(m.vel, m.latch ? 0 : .12);
+    p.held.slipper.getWorldPosition(this.air); G.threat = { from: this.air, near: S.aim, k: S.t / W.throwWind };
+    if (S.t < W.throwWind) return;
+    p.cock = 0; p.empty = true; this.toss = null; this.shoeCool = W.rest; setTimeout(() => { if (!this.toss) p.aim = null; }, 250);
+    const T = Math.max(.12, S.aim.distanceTo(this.air) / W.speed), v = S.aim.clone().sub(this.air).divideScalar(T); v.y += 2.5 * T;
+    this.shoe.position.copy(this.air); this.shoe.scale.setScalar(p.k); this.shoe.visible = true; this.fly = { p, v, T, t: 0, aim: S.aim, live: true, spin: rnd(9, 7) };
+  }
+
+  // In the air, then a bounce or two and it lies where it lands until the next throw
+  flying(dt, m, G) {
+    const F = this.fly; if (!F) return; const s = this.shoe.position, B = G.room.bounds, was = s.clone(); F.t += dt; F.v.y -= 5 * dt;
+    const blocked = q => q.y < .015 || q.x < B.min.x || q.x > B.max.x || q.z < B.min.z || q.z > B.max.z || q.y > B.max.y || G.room.boxes.some(b => q.x > b.min.x && q.x < b.max.x && q.y > b.min.y && q.y < b.max.y && q.z > b.min.z && q.z < b.max.z);
+    s.x += F.v.x * dt; s.z += F.v.z * dt; if (blocked(s)) { s.x = was.x; s.z = was.z; F.v.x *= -.25; F.v.z *= -.25; if (F.live && F.t < F.T) F.t = F.T; }
+    s.y += F.v.y * dt; if (blocked(s)) { s.y = was.y; F.v.y *= -.25; F.v.x *= .4; F.v.z *= .4; G.sound.burst('lowpass', 300, 90, .7, .25, .12); if (Math.abs(F.v.y) < .35) { this.shoe.rotation.set(-Math.PI / 2, 0, F.t * 9); if (!F.live) this.fly = null; else F.v.set(0, 0, 0); } }
+    if (this.fly) { this.shoe.rotation.x += F.spin * dt; this.shoe.rotation.z += 2 * dt; }
+    if (!F.live) return;
+    if (!m.dead) { const path = new THREE.Line3(was, s.clone()), gap = path.closestPointToPoint(m.pos, true, V()).distanceTo(m.pos); if (gap < WEAPONS.slipper.hit) { F.live = false; G.kill(F.p, { how: 'slipper' }); return; } G.threat = { from: s, near: F.aim, k: 1 }; }
+    if (F.t > F.T + .06) { F.live = false; G.missed(F.p, { target: F.aim }); }
   }
 
   // Lines up for a moment, which is the time to move, then sprays where you were, following slowly

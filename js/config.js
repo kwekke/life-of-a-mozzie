@@ -6,9 +6,9 @@ const LEVELS = [
     build: scene => buildLivingRoom(scene), // returns {boxes, walk, fans, update}
     spawn: { x: -0.3, y: 2.0, z: 1.9, yaw: 0.35 },
     people: [
-      { name: 'Uncle', look: 'uncle', scale: 1, seat: { x: -2.3, z: -0.35, y: 0.42, yaw: Math.PI / 2 }, stand: { x: -1.5, z: -0.35 }, racket: true, golden: ['doze'], hunts: ['hand', 'newspaper', 'racket'] },
-      { name: 'Auntie', look: 'auntie', scale: 0.94, seat: { x: 1.35, z: 1.2, y: 0.44, yaw: 0 }, stand: { x: 1.35, z: 0.7 }, racket: true, golden: ['doze', 'phone'], hunts: ['hand', 'racket', 'spray'] },
-      { name: 'Ah Boy', look: 'boy', scale: 0.8, seat: { x: 0.5, z: -1.85, y: 0.36, yaw: 0.5 }, stand: { x: 0.5, z: -1.3 }, racket: false, golden: ['phone'], hunts: ['hand', 'newspaper'] }
+      { name: 'Uncle', look: 'uncle', scale: 1, seat: { x: -2.3, z: -0.35, y: 0.42, yaw: Math.PI / 2 }, stand: { x: -1.5, z: -0.35 }, racket: true, golden: ['doze'], hunts: ['hand', 'newspaper', 'slipper', 'towel', 'racket'] },
+      { name: 'Auntie', look: 'auntie', scale: 0.94, seat: { x: 1.35, z: 1.2, y: 0.44, yaw: 0 }, stand: { x: 1.35, z: 0.7 }, racket: true, golden: ['doze', 'phone'], hunts: ['hand', 'slipper', 'duster', 'racket', 'spray'] },
+      { name: 'Ah Boy', look: 'boy', scale: 0.8, seat: { x: 0.5, z: -1.85, y: 0.36, yaw: 0.5 }, stand: { x: 0.5, z: -1.3 }, racket: false, golden: ['phone'], hunts: ['hand', 'newspaper', 'slipper'] }
     ],
     // Things that turn up during a run. Each has reset() and update(dt, mosquito, game).
     hazards: scene => [
@@ -49,10 +49,15 @@ const GOLDEN = {
   phone: { label: 'On the phone', starts: 'is glued to the phone', state: 'on the phone', hear: .45, see: .2, itch: .6, worth: 2 }
 };
 
-// What people hunt with. from: score before it turns up in a hunt. reach is added to the arm, tip is where along it the hit lands
+// What people hunt with. from: score before it turns up in a hunt. reach is added to the arm, tip is where along it the hit lands.
+// wind: how long the swing takes to line up, 1 being usual. edge: long things hit anywhere from here to the tip
 const WEAPONS = {
   hand: { label: 'Bare hands', from: 0, line: 'hunt', starts: 'is coming for you', state: 'hunting' },
   newspaper: { label: 'Newspaper', from: 0, line: 'newspaper', starts: 'rolled up a newspaper', state: 'has a newspaper', reach: .24, radius: .135, tip: .27, how: 'paper' },
+  // Swung up close, thrown when you are further off: throwWind seconds to line up, then speed in metres per second
+  slipper: { label: 'Slipper', from: 0, line: 'slipper', starts: 'took off a slipper. It can fly too', state: 'has a slipper', reach: .13, radius: .125, tip: .15, how: 'slipper', range: 2.8, throwWind: .7, speed: 5, hit: .1, rest: 2.6 },
+  duster: { label: 'Feather duster', from: 4000, line: 'duster', starts: 'has the feather duster', state: 'has the duster', reach: .34, radius: .12, tip: .4, edge: .1, wind: 1.15, how: 'duster' },
+  towel: { label: 'Towel', from: 5000, line: 'towel', starts: 'is snapping a towel', state: 'has a towel', reach: .28, radius: .1, tip: .36, edge: .1, wind: .75, how: 'towel' },
   racket: { label: 'Mozzie bat', from: 6000, line: 'racket', starts: 'has the mozzie bat', state: 'has the bat', reach: .27, radius: .15, tip: .27, how: 'zap' },
   spray: { label: 'Repellent', from: 9000, line: 'spray', starts: 'has the repellent. Stay out of the mist', state: 'has repellent', range: 1.7, windup: .65, burst: 1.1, rest: 2.4, strength: 1.1 }
 };
@@ -63,6 +68,9 @@ const LINES = {
   woken: ['Huh? What? Who?', 'Eh! Something bite me!'],
   goldenOver: ['Eh, what time already?', 'Okay, enough.'],
   newspaper: ['Newspaper also can kill you.', "Yesterday's paper, today's weapon."],
+  slipper: ['You see my slipper?', 'One slipper, one mosquito.'],
+  duster: ['Last time I use this on the children.', 'Come here, I dust you.'],
+  towel: ['Good morning to you ah.', 'Towel faster than hand.'],
   spray: ['Come, come. I spray you.', 'Everybody close your mouth ah.'],
   notice: ['Eh, got mosquito ah?', 'You hear that or not?', 'Something buzzing sia.', 'Aiyoh, who never close the window?'],
   bite: ['Why so itchy ah?', 'Alamak, itchy!', 'Eh? Something poke me.'],
