@@ -1,4 +1,7 @@
 // Everything you would tweak to rebalance the game or add a level lives here.
+// Your GoatCounter site code, the part before .goatcounter.com. Leave it empty to count nobody (js/counter.js)
+const COUNTER_CODE = '';
+
 const LEVELS = [
   {
     id: 'living-room',
