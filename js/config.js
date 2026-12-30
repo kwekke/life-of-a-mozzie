@@ -8,7 +8,8 @@ const LEVELS = [
     people: [
       { name: 'Uncle', look: 'uncle', scale: 1, seat: { x: -2.3, z: -0.35, y: 0.42, yaw: Math.PI / 2 }, stand: { x: -1.5, z: -0.35 }, racket: true, golden: ['doze'], hunts: ['hand', 'newspaper', 'slipper', 'towel', 'racket'] },
       { name: 'Auntie', look: 'auntie', scale: 0.94, seat: { x: 1.35, z: 1.2, y: 0.44, yaw: 0 }, stand: { x: 1.35, z: 0.7 }, racket: true, golden: ['doze', 'phone'], hunts: ['hand', 'slipper', 'duster', 'racket', 'spray'] },
-      { name: 'Ah Boy', look: 'boy', scale: 0.8, seat: { x: 0.5, z: -1.85, y: 0.36, yaw: 0.5 }, stand: { x: 0.5, z: -1.3 }, racket: false, golden: ['phone'], hunts: ['hand', 'newspaper', 'slipper'] }
+      // `or`: someone else who may be in this seat instead. Each run picks between them at even odds
+      { name: 'Ah Boy', look: 'boy', or: { name: 'Ah Girl', look: 'girl' }, scale: 0.8, seat: { x: 0.5, z: -1.85, y: 0.36, yaw: 0.5 }, stand: { x: 0.5, z: -1.3 }, racket: false, golden: ['phone'], hunts: ['hand', 'newspaper', 'slipper'] }
     ],
     // Things that turn up during a run. Each has reset() and update(dt, mosquito, game).
     hazards: scene => [

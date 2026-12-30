@@ -15,7 +15,9 @@ function ik(a, target, l1, l2, pole) {
 const LOOKS = {
   uncle: { skin: '#b97f55', dots: ['#7a4527', '#d9a077', '#a05a38'], top: () => mat('#f2efe6', { roughness: .95 }), shorts: () => mat('#4a5a78', { roughness: .95 }), sleeve: 0, belly: .018, hair: 'bald', hairs: true, glasses: true },
   auntie: { skin: '#d6a27a', dots: ['#a8663f', '#f0c7a2', '#c27f56'], top: () => mat('#fff', { map: TEX.floral(), roughness: .9 }), shorts: () => mat('#29303d', { roughness: .95 }), sleeve: .55, belly: .015, hair: 'perm' },
-  boy: { skin: '#c98f63', dots: ['#8d532f', '#e6b287', '#b06c43'], top: () => mat('#fff', { map: TEX.stripes(), roughness: .9 }), shorts: () => mat('#c43d32', { roughness: .95 }), sleeve: .6, belly: 0, hair: 'mop' }
+  boy: { skin: '#c98f63', dots: ['#8d532f', '#e6b287', '#b06c43'], top: () => mat('#fff', { map: TEX.stripes(), roughness: .9 }), shorts: () => mat('#c43d32', { roughness: .95 }), sleeve: .6, belly: 0, hair: 'mop' },
+  // Shares the boy's body: only the clothes and hair are used
+  girl: { top: () => mat('#fff', { map: TEX.hearts(), roughness: .9 }), shorts: () => mat('#5b4a9c', { roughness: .95 }), hair: 'pigtails' }
 };
 
 const T_CRACK = .15; // seconds a snapped towel stays straight
@@ -27,8 +29,12 @@ class Person {
     this.root = new THREE.Group(); this.root.scale.setScalar(def.scale); scene.add(this.root);
     this.skin = mat('#fff', { map: TEX.skin(L.skin, L.dots), bumpMap: TEX.pores(), bumpScale: 1.1, roughness: .58 });
     this.top = L.top(); this.shorts = L.shorts(); this.zones = [];
+    // Everyone who can turn up in this seat. They share one body, so the bite zones never change
+    this.outfits = [def, def.or].filter(Boolean).map(o => { const l = LOOKS[o.look], own = l === L; return { name: o.name, map: own ? this.top.map : l.top().map, shorts: own ? this.shorts.color.clone() : l.shorts().color, hair: new THREE.Group() }; });
     this.build(L); this.reset();
   }
+
+  wear(o) { this.name = o.name; this.top.map = o.map; this.shorts.color.copy(o.shorts); for (const x of this.outfits) x.hair.visible = x === o; }
 
   // A rounded, tapering limb along +y. It is also the shape the mosquito collides with and bites.
   limb(name, len, r1, r2, bulge, o = {}) {
@@ -108,7 +114,7 @@ class Person {
   buildHead(L) {
     const g = new THREE.Group(); this.root.add(g); this.head = g;
     const shape = (gr, f) => { const q = new THREE.SphereGeometry(1, 48, 36), p = q.attributes.position; for (let i = 0; i < p.count; i++) { let x = p.getX(i), y = p.getY(i), z = p.getZ(i); const jaw = y < 0 ? 1 + y * .27 : 1; z *= z > 0 ? 1 - .1 * Math.max(0, z - .6) : 1.06; p.setXYZ(i, x * .078 * jaw * gr, y * .112 * gr, z * .092 * (y < 0 ? 1 + y * .1 : 1) * gr); } if (f) { const ix = q.index.array, o = []; for (let i = 0; i < ix.length; i += 3) { let ok = true; for (let j = 0; j < 3; j++) { const v = ix[i + j]; if (!f(p.getX(v) / .078, p.getY(v) / .112, p.getZ(v) / .092)) ok = false; } if (ok) o.push(ix[i], ix[i + 1], ix[i + 2]); } q.setIndex(o); } q.computeVertexNormals(); return q; };
-    const put = (geo, m, x, y, z, sx = 1, sy = 1, sz = 1) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.castShadow = true; g.add(o); return o; };
+    let into = g; const put = (geo, m, x, y, z, sx = 1, sy = 1, sz = 1) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.castShadow = true; into.add(o); return o; };
     const ball = new THREE.SphereGeometry(1, 20, 16), white = mat('#f7f2ea', { roughness: .15 }), dk = mat('#1b100b', { roughness: .1 }), hairM = mat(L.hair === 'bald' ? '#b9b4ab' : L.hair === 'perm' ? '#2b1a14' : '#15110f', { roughness: .8, side: THREE.DoubleSide });
     put(shape(1), this.skin, 0, 0, 0);
     put(ball, this.skin, 0, -.018, .092, .0165, .013, .015); put(ball, this.skin, 0, .004, .086, .009, .026, .011); for (const s of [-1, 1]) put(ball, this.skin, s * .012, -.021, .088, .009, .008, .009);
@@ -120,9 +126,18 @@ class Person {
       const ear = put(new THREE.TorusGeometry(.014, .0055, 10, 20), this.skin, s * .079, .003, -.004, .85, 1.35, 1); ear.rotation.y = s * 1.25; put(ball, this.skin, s * .076, .003, -.004, .005, .016, .011);
     }
     const lip = mat('#96493c', { roughness: .5 }); this.mouth = put(ball, lip, 0, -.052, .08, .022, .0042, .008); put(ball, mat('#a85a49'), 0, -.058, .079, .017, .0045, .008);
+    into = this.outfits[0].hair; g.add(into);
     if (L.hair === 'bald') put(shape(1.05, (x, y, z) => y < .52 && y > -.35 && z < .18 && !(Math.abs(x) > .7 && y < .15 && z > -.35)), hairM, 0, 0, 0);
     if (L.hair === 'mop') { put(shape(1.1, (x, y, z) => y > (z > .35 ? .42 : z > -.15 ? .12 : -.5)), hairM, 0, .004, 0); for (let i = 0; i < 26; i++) { const a = rnd(3.5, -.35), f = put(ball, hairM, Math.cos(a) * .056, .075 + rnd(.02), .05 * Math.sin(a) + .005, .019, .014, .034); f.rotation.y = -a + 1.57; f.rotation.x = .5; } }
     if (L.hair === 'perm') for (let i = 0; i < 420; i++) { const v = V(rnd(1, -1), rnd(1, -.45), rnd(1, -1)).normalize(); if (v.z > .25 && v.y < .55 || Math.abs(v.x) > .8 && v.z > -.1 && v.y < .2) continue; const r = rnd(.024, .016); put(ball, hairM, v.x * .087, v.y * .122 + .004, v.z * .1, r, r, r); }
+    if (this.def.or && LOOKS[this.def.or.look].hair === 'pigtails') {
+      into = this.outfits[1].hair; g.add(into); const tie = mat('#f0567d', { roughness: .5 });
+      put(shape(1.08, (x, y, z) => y > (z > .35 ? .5 : z > -.15 ? .2 : -.5)), hairM, 0, .003, 0);
+      for (let i = 0; i < 9; i++) { const u = (i - 4) / 4, f = put(ball, hairM, u * .054, .064 - u * u * .004, .082 - u * u * .026, .0105, .021, .008); f.rotation.set(-.35, u * .8, 0); } // fringe
+      // Tied high and to the back, clear of the ears, which can be bitten
+      for (const s of [-1, 1]) { put(new THREE.TorusGeometry(.013, .0065, 10, 20), tie, s * .078, .062, -.05).rotation.y = s * 1.2; [[.094, .06, .021], [.108, .044, .024], [.115, .022, .023], [.116, 0, .019], [.112, -.02, .013], [.107, -.034, .007]].forEach(([x, y, r]) => put(ball, hairM, s * x, y, -.056, r, r * 1.15, r)); }
+    }
+    into = g;
     if (L.glasses) { const f = mat('#2a2320', { roughness: .3 }); for (const s of [-1, 1]) { put(new THREE.TorusGeometry(.021, .0019, 8, 28), f, s * .029, .014, .095); const a = put(new THREE.CylinderGeometry(.0016, .0016, .1, 6), f, s * .067, .018, .046); a.rotation.x = Math.PI / 2; a.rotation.z = s * -.35; } put(new THREE.CylinderGeometry(.0017, .0017, .017, 6), f, 0, .017, .096).rotation.z = Math.PI / 2; }
     // Head as a bite zone
     const hz = { name: 'cheek', person: this, g, len: .07, r: () => .083, off: -.04, skin: true, from: 0, blood: TUNE.zoneBlood, itch: spotOf('cheek').itch, wide: .95, deep: 1.08, side: 0 }; this.zones.push(hz);
@@ -132,7 +147,7 @@ class Person {
   }
 
   reset() {
-    const s = this.def.seat; this.pos = V(s.x, 0, s.z); this.yaw = s.yaw; this.st = 0; this.mode = 'sit';
+    this.wear(pick(this.outfits)); const s = this.def.seat; this.pos = V(s.x, 0, s.z); this.yaw = s.yaw; this.st = 0; this.mode = 'sit';
     this.sus = 0; this.heard = V(); this.heardAgo = 99; this.attack = null; this.cool = 0; this.walk = 0; this.look_ = V(0, 0, 0); this.t = rnd(9); this.said = -9; this.lean = V(); this.weapon = null; this.golden = null; this.hunt = null; this.aim = null; this.cock = 0; this.empty = false; this.huntT = 0; this.errand = null; this.bend = 0; this.state = 'calm';
     for (const z of this.zones) { z.blood = TUNE.zoneBlood; z.welts?.forEach(w => w.removeFromParent()); z.welts = []; }
     this.pose(0);

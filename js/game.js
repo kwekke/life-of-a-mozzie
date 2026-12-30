@@ -68,7 +68,7 @@
   // HUD
   let toastT = 0; const toast = (s, d = 2) => { $('toast').textContent = s; $('toast').classList.add('on'); toastT = d; };
   $('people').innerHTML = people.map(p => `<div><p>${p.name}<span></span></p><div class="bar"><i></i></div></div>`).join('');
-  const rows = [...$('people').children].map(r => ({ r, s: r.querySelector('span'), i: r.querySelector('i') }));
+  const rows = [...$('people').children].map(r => ({ r, n: r.querySelector('p').firstChild, s: r.querySelector('span'), i: r.querySelector('i') }));
   const bubs = people.map(p => { const b = document.createElement('p'); $('bubbles').append(b); return { b, p, t: 0 }; });
   const say = (p, kind, force) => { const B = bubs.find(b => b.p === p); if (!force && G.time - p.said < 4) return; p.said = G.time; p.talk = 1.3; B.b.textContent = pick(LINES[kind]); B.t = 2.4; };
   let best = 0; try { best = +localStorage.getItem('mozzie-best') || 0; } catch { }
@@ -86,7 +86,7 @@
   };
   let deadT = 0;
   const RANKS = [[0, 'Wriggler. Barely out of the plant dish.'], [500, 'Void deck visitor. They will scratch once and forget you.'], [1500, 'Corridor regular. Somebody is buying a coil tomorrow.'], [3500, 'Neighbourhood problem. The Town Council has your description.'], [7000, 'Block 418 legend. Eggs in every flower pot.'], [12000, 'Public health matter. There are banners about you.'], [20000, 'Coil-proof. Auntie wants a stronger brand.']];
-  const reset = () => { m.reset(level.spawn); people.forEach(p => p.reset()); hazards.forEach(h => h.reset()); Object.assign(G, { time: 0, anger: 0, points: 0, blood: 0, bites: 0, dodged: 0, mult: 1, goldenBlood: 0, huntsSurvived: {} }); Risk.reset(G); bubs.forEach(b => b.t = 0); $('flash').style.opacity = 0; };
+  const reset = () => { m.reset(level.spawn); people.forEach((p, i) => { p.reset(); rows[i].n.data = p.name; }); hazards.forEach(h => h.reset()); Object.assign(G, { time: 0, anger: 0, points: 0, blood: 0, bites: 0, dodged: 0, mult: 1, goldenBlood: 0, huntsSurvived: {} }); Risk.reset(G); bubs.forEach(b => b.t = 0); $('flash').style.opacity = 0; };
   const begin = () => { sound.start(); sound.note(520, .15); setTimeout(() => sound.note(780, .25), 110); sideways(); reset(); G.onStart?.(); setMode('play'); document.activeElement?.blur(); grab(); toast('Find some bare skin', 3); };
   const pause = () => { if (mode !== 'play') return; setMode('paused'); mouseBite = false; letGo(); };
   const resume = () => { sound.start(); setMode('play'); document.activeElement?.blur(); grab(); };

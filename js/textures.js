@@ -36,6 +36,10 @@ const TEX = {
     for (let i = 0; i < 46; i++) { const x = rnd(w), y = rnd(h), r = rnd(30, 14); g.fillStyle = pick(['#ffd9a0', '#fff1e4', '#f58f7c', '#6fb7a8']); for (let k = 0; k < 5; k++) { g.beginPath(); g.ellipse(x + Math.cos(k * 1.257) * r * .6, y + Math.sin(k * 1.257) * r * .6, r * .5, r * .34, k * 1.257, 0, 7); g.fill(); } g.fillStyle = '#7c1f3b'; g.beginPath(); g.arc(x, y, r * .2, 0, 7); g.fill(); }
   }, [2, 1]),
   stripes: () => canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#f0b429'; g.fillRect(0, 0, w, h); g.fillStyle = '#1f5d8c'; for (let y = 0; y < h; y += 64) g.fillRect(0, y, w, 28); }, [1, 1.6]),
+  hearts: () => canvasTex(256, 256, (g, w, h) => {
+    g.fillStyle = '#7ccfc4'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff6e8';
+    for (let i = 0; i < 32; i++) { const x = 32 + i % 4 * 64 + (i >> 2) % 2 * 32, y = 16 + (i >> 2) * 32; for (const u of [x, x - w]) { g.beginPath(); g.moveTo(u, y + 9); g.bezierCurveTo(u - 17, y - 3, u - 7, y - 14, u, y - 5); g.bezierCurveTo(u + 7, y - 14, u + 17, y - 3, u, y + 9); g.fill(); } }
+  }, [2, 1]),
   blob: () => canvasTex(128, 128, (g, w) => { const r = g.createRadialGradient(64, 64, 8, 64, 64, 64); r.addColorStop(0, 'rgba(30,18,10,.62)'); r.addColorStop(1, 'rgba(30,18,10,0)'); g.fillStyle = r; g.fillRect(0, 0, w, w); }),
   news: () => canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#e4dfd1'; g.fillRect(0, 0, w, h); g.fillStyle = '#2b2926'; g.fillRect(12, 14, 232, 26); g.fillRect(12, 50, 150, 12); g.fillStyle = '#8f8a80'; g.fillRect(172, 50, 72, 70); g.fillStyle = '#77736b'; for (let x = 12; x < 240; x += 80) for (let y = 72; y < 248; y += 7) if (x < 160 || y > 128) g.fillRect(x, y, 60 + rnd(10), 2.5); }),
   smoke: () => canvasTex(128, 128, (g, w) => { for (let i = 0; i < 26; i++) { const x = 64 + rnd(26, -26), y = 64 + rnd(26, -26), q = rnd(36, 16), r = g.createRadialGradient(x, y, 0, x, y, q); r.addColorStop(0, 'rgba(255,255,255,.22)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, w, w); } }),
