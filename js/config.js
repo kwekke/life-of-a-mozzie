@@ -12,7 +12,7 @@ const LEVELS = [
     ],
     // Things that turn up during a run. Each has reset() and update(dt, mosquito, game).
     hazards: scene => [
-      new MosquitoCoil(scene, { name: 'Mosquito coil', by: 'Auntie', from: 20000, spot: { x: -0.6, z: -1.65 }, stand: { x: -0.6, z: -1.2 } }),
+      new MosquitoCoil(scene, { name: 'Mosquito coil', by: 'Auntie', from: 5000, spot: { x: -0.6, z: -1.65 }, stand: { x: -0.6, z: -1.2 } }),
       new GoldenMoments(scene, { name: 'Golden moments', from: 500, first: 12, every: [28, 45], lasts: 14 }),
       new Hunts(scene, { name: 'Hunts', from: 2500, first: 8, every: [40, 60], lasts: 20 })
     ]
