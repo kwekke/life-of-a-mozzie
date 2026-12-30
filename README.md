@@ -17,7 +17,7 @@ Open `index.html` in a browser.
 Add `?debug` to the address, for example https://kwekke.github.io/life-of-a-mozzie/?debug (or `index.html?debug` locally). A Debug button appears at the top of the screen; on a keyboard, the backtick key opens it too. From there you can:
 
 - jump straight to a feature that starts at a score, or change that score
-- start a golden moment (dozing, or on the phone) or a hunt (bare hands, newspaper, mozzie bat, repellent) straight away in a new run
+- start a golden moment (dozing, or on the phone) or a hunt (bare hands, newspaper, slipper, feather duster, towel, mozzie bat, repellent) straight away in a new run
 - choose the score and blood that every run starts with
 - turn on "Can't be killed"
 - press "Reset achievements" to clear the ones earned in test runs and earn them again
