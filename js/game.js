@@ -68,7 +68,7 @@
   // HUD
   let toastT = 0; const toast = (s, d = 2) => { $('toast').textContent = s; $('toast').classList.add('on'); toastT = d; };
   $('people').innerHTML = people.map(p => `<div><p>${p.name}<span></span></p><div class="bar"><i></i></div></div>`).join('');
-  const rows = [...$('people').children].map(r => ({ r, s: r.querySelector('span'), i: r.querySelector('i') }));
+  const rows = [...$('people').children].map(r => ({ r, n: r.querySelector('p').firstChild, s: r.querySelector('span'), i: r.querySelector('i') }));
   const bubs = people.map(p => { const b = document.createElement('p'); $('bubbles').append(b); return { b, p, t: 0 }; });
   const say = (p, kind, force) => { const B = bubs.find(b => b.p === p); if (!force && G.time - p.said < 4) return; p.said = G.time; p.talk = 1.3; B.b.textContent = pick(LINES[kind]); B.t = 2.4; };
   let best = 0; try { best = +localStorage.getItem('mozzie-best') || 0; } catch { }
@@ -86,13 +86,13 @@
   };
   let deadT = 0;
   const RANKS = [[0, 'Wriggler. Barely out of the plant dish.'], [500, 'Void deck visitor. They will scratch once and forget you.'], [1500, 'Corridor regular. Somebody is buying a coil tomorrow.'], [3500, 'Neighbourhood problem. The Town Council has your description.'], [7000, 'Block 418 legend. Eggs in every flower pot.'], [12000, 'Public health matter. There are banners about you.'], [20000, 'Coil-proof. Auntie wants a stronger brand.']];
-  const reset = () => { m.reset(level.spawn); people.forEach(p => p.reset()); hazards.forEach(h => h.reset()); Object.assign(G, { time: 0, anger: 0, points: 0, blood: 0, bites: 0, dodged: 0, mult: 1, goldenBlood: 0, huntsSurvived: {} }); Risk.reset(G); bubs.forEach(b => b.t = 0); $('flash').style.opacity = 0; };
+  const reset = () => { m.reset(level.spawn); people.forEach((p, i) => { p.reset(); rows[i].n.data = p.name; }); hazards.forEach(h => h.reset()); Object.assign(G, { time: 0, anger: 0, points: 0, blood: 0, bites: 0, dodged: 0, mult: 1, goldenBlood: 0, huntsSurvived: {} }); Risk.reset(G); bubs.forEach(b => b.t = 0); $('flash').style.opacity = 0; };
   const begin = () => { sound.start(); sound.note(520, .15); setTimeout(() => sound.note(780, .25), 110); sideways(); reset(); G.onStart?.(); setMode('play'); document.activeElement?.blur(); grab(); toast('Find some bare skin', 3); };
   const pause = () => { if (mode !== 'play') return; setMode('paused'); mouseBite = false; letGo(); };
   const resume = () => { sound.start(); setMode('play'); document.activeElement?.blur(); grab(); };
   const finish = () => {
     setMode('dead'); document.exitPointerLock?.(); const n = G.killer.name, s = Math.round(G.points);
-    $('cause').textContent = { zap: `Zapped by ${n}'s mozzie bat`, paper: `Flattened by ${n}'s newspaper`, spray: `Knocked out by ${n}'s repellent`, bite: `Slapped by ${n}, mid-drink on the ${G.where}`, clap: `Clapped flat by ${n}`, air: `Swatted out of the air by ${n}` }[G.how];
+    $('cause').textContent = { zap: `Zapped by ${n}'s mozzie bat`, slipper: `Done in by ${n}'s slipper`, duster: `Dusted off by ${n}`, towel: `Snapped out of the air by ${n}'s towel`, paper: `Flattened by ${n}'s newspaper`, spray: `Knocked out by ${n}'s repellent`, bite: `Slapped by ${n}, mid-drink on the ${G.where}`, clap: `Clapped flat by ${n}`, air: `Swatted out of the air by ${n}` }[G.how];
     $('final').textContent = s.toLocaleString(); const rec = !G.debug && s > best; if (rec) { best = s; try { localStorage.setItem('mozzie-best', s); } catch { } } showBest();
     $('rank').textContent = RANKS.filter(r => s >= r[0]).pop()[1] + (rec ? ' New best score.' : best ? ` Your best is ${best.toLocaleString()}.` : '');
     $('s-blood').textContent = G.blood.toFixed(1) + ' µl'; $('s-bites').textContent = G.bites; $('s-dodge').textContent = G.dodged; $('s-time').textContent = `${Math.floor(G.time / 60)}:${String(Math.floor(G.time % 60)).padStart(2, '0')}`; $('again').focus({ preventScroll: true });
@@ -119,7 +119,8 @@
     $('hint').textContent = m.dead || !z ? '' : L ? L.gust ? 'Wind! Steer into it to hang on' : windNear(m.pos) > .2 ? 'Wind coming. Hang on or let go' : 'Let go to escape' : dry ? 'Sucked dry! Bite somewhere else' : `Hold to bite ${z.person.name}'s ${z.name}, ×${spotOf(z.name).worth}`;
     $('buzzbar').style.transform = `scaleX(${Math.min(1, m.loud)})`; $('buzzword').textContent = m.landed ? 'Resting, silent' : m.latch ? 'Biting' : m.loud < .1 ? 'Gliding, silent' : 'Buzzing'; if (m.full >= .2) $('buzzword').textContent += `, ${Math.round(m.full * 100)}% full`; if ((toastT -= dt) < 0) $('toast').classList.remove('on');
     // Warn about the closest incoming swat, from the side it comes from
-    let w = 0; for (const p of people) if (p.attack && p.attack.t < p.attack.wind + TUNE.strike && !m.dead) { const near = clamp(1.4 - p.attack.target.distanceTo(m.pos), 0, 1); w = Math.max(w, near * (.35 + .65 * p.attack.t / p.attack.wind)); const a = p.arms.find(a => a.side === p.attack.side).hand.getWorldPosition(v3); cam.worldToLocal(a); const s = Math.hypot(a.x, a.y) || 1; $('danger').style.setProperty('--dx', 50 - a.x / s * 38 + '%'); $('danger').style.setProperty('--dy', 50 + a.y / s * 38 + '%'); } if (m.spray > w && !m.dead) { w = m.spray; $('danger').style.setProperty('--dx', '50%'); $('danger').style.setProperty('--dy', '50%'); } $('danger').style.opacity = w;
+    let w = 0; for (const p of people) if (p.attack && p.attack.t < p.attack.wind + TUNE.strike && !m.dead) { const near = clamp(1.4 - p.attack.target.distanceTo(m.pos), 0, 1); w = Math.max(w, near * (.35 + .65 * p.attack.t / p.attack.wind)); const a = p.arms.find(a => a.side === p.attack.side).hand.getWorldPosition(v3); cam.worldToLocal(a); const s = Math.hypot(a.x, a.y) || 1; $('danger').style.setProperty('--dx', 50 - a.x / s * 38 + '%'); $('danger').style.setProperty('--dy', 50 + a.y / s * 38 + '%'); } if (G.threat && !m.dead) { w = Math.max(w, clamp(1.4 - G.threat.near.distanceTo(m.pos), 0, 1) * (.35 + .65 * G.threat.k)); const a = cam.worldToLocal(v3.copy(G.threat.from)), s = Math.hypot(a.x, a.y) || 1; $('danger').style.setProperty('--dx', 50 - a.x / s * 38 + '%'); $('danger').style.setProperty('--dy', 50 + a.y / s * 38 + '%'); }
+    if (m.spray > w && !m.dead) { w = m.spray; $('danger').style.setProperty('--dx', '50%'); $('danger').style.setProperty('--dy', '50%'); } $('danger').style.opacity = w;
     const f = +$('flash').style.opacity; if (f > 0) $('flash').style.opacity = Math.max(0, f - dt * 3.5);
     bubs.forEach((b, i) => { b.t -= dt; const h = v3.copy(b.p.headPos); h.y += .24; h.project(cam); const on = b.t > 0 && h.z < 1 && Math.abs(h.x) < 1.25 && mode === 'play'; b.b.style.opacity = on ? 1 : 0; if (on) b.b.style.transform = `translate(${clamp((h.x + 1) / 2 * W, 8, W - 230)}px,${clamp((1 - h.y) / 2 * H - 40, H < 560 ? 60 + i * 40 : 90 + i * 44, H - 150)}px)`; });
   }
