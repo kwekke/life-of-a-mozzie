@@ -65,7 +65,7 @@ class Person {
   build(L) {
     const s = L.sleeve, b = L.belly;
     this.torso = this.limb('back', .4, .125, .1, .022 + b, { cloth: this.top, wide: 1.3, deep: .92 });
-    this.hips = this.limb('hips', .2, .1, .1, 0, { cloth: this.shorts }); this.neck = this.limb('neck', .1, .056, .052, 0);
+    this.hips = this.limb('hips', .2, .1, .1, 0, { cloth: this.shorts }); this.neck = this.limb('neck', .07, .058, .052, 0);
     this.arms = []; this.legs = [];
     for (const side of [-1, 1]) {
       const n = side < 0 ? 'right' : 'left';
@@ -112,7 +112,7 @@ class Person {
     if (this.def.look === 'uncle') { this.scarf = Props.scarf(); this.torso.g.add(this.scarf); ring(this.arms[1].lo.g, .031, .0035, gold(), .212); const face = add(this.arms[1].lo.g, new THREE.CylinderGeometry(.015, .015, .007, 20), gold(), 0, .212, .034); face.rotation.x = Math.PI / 2; }
     else if (this.def.look === 'auntie') {
       ring(this.arms[1].lo.g, .036, .0055, mat('#3fa876', { roughness: .15 }), .2); ring(this.arms[0].lo.g, .031, .002, gold(), .205); ring(this.arms[0].lo.g, .032, .002, gold(), .197);
-      ring(this.neck.g, .06, .0026, gold(), .05).rotation.x = Math.PI / 2 + .25; add(this.torso.g, new THREE.SphereGeometry(.011, 16, 12), mat('#3fa876', { roughness: .15 }), 0, .43, .093).scale.z = .5;
+      ring(this.neck.g, .06, .0026, gold(), .044).rotation.x = Math.PI / 2 + .25; add(this.torso.g, new THREE.SphereGeometry(.011, 16, 12), mat('#3fa876', { roughness: .15 }), 0, .43, .093).scale.z = .5;
       for (const s of [-1, 1]) add(this.head, new THREE.SphereGeometry(.0045, 12, 10), gold(), s * .082, -.018, .004);
     }
   }
@@ -314,7 +314,7 @@ class Person {
     if (this.sus > 35 && this.heardAgo < 3) { const h = this.local(this.heard).sub(this.head.position); ly = clamp(Math.atan2(h.x, h.z), -1.25, 1.25); lx = clamp(-Math.atan2(h.y, Math.hypot(h.x, h.z)), -.7, .6); }
     if (this.golden) { ly = Math.sin(t * .5) * .06; lx = doze ? .5 + Math.sin(t * 1.1) * .07 : .3; }
     this.look_.x = lerp(this.look_.x, lx, 1 - Math.exp(-dt * 5)); this.look_.y = lerp(this.look_.y, ly, 1 - Math.exp(-dt * 5));
-    this.head.position.copy(nb).add(V(up.x * .1, .185, .035 + up.z * .1)); this.head.rotation.set(this.look_.x, this.look_.y, 0, 'YXZ');
+    this.head.position.copy(nb).add(V(up.x * .1, .15, .035 + up.z * .1)); this.head.rotation.set(this.look_.x, this.look_.y, 0, 'YXZ');
     const cross = clamp((this.sus - 35) / 50, 0, 1), blink = doze || Math.sin(t * 1.3) > .992 || Math.sin(t * .77 + 1) > .995; this.lids.forEach(l => { l.position.y = blink ? .016 : .0235; l.scale.y = blink ? .0125 : .0085; }); this.brows.forEach((b, i) => { const sd = i ? 1 : -1; b.rotation.z = lerp(-sd * .12, sd * .45, cross); b.position.y = .04 - cross * .006; }); this.mouth.scale.y = .0042 + (this.talk > 0 ? Math.abs(Math.sin(t * 14)) * .008 : 0); this.talk -= dt;
     R.updateMatrixWorld(true);
   }
