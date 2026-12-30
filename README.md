@@ -28,6 +28,19 @@ The settings are remembered in that browser, only apply while `?debug` is in the
 
 Players find these by playing: a toast appears when one is earned, and the end screen lists all the ones they have earned, with the new ones marked. They are listed in `js/achievements.js`, with notes at the top on how to add one. Test runs in debug mode keep a separate list, so they never fill in the real one.
 
+## Tests
+
+The tests play the real game in a browser and fail if anything breaks: an error, a blank or purple screen, or anyone ending up outside the room. They cover golden moments, every person with every weapon, the coil, long runs, the end screen, an upright phone and debug mode. GitHub runs them on every pull request. New people, weapons and golden moments in `js/config.js` are picked up by themselves. To run them yourself, which takes about two minutes, with [Node](https://nodejs.org) installed:
+
+```
+cd tests
+npm install
+npx playwright install chromium
+npm test
+```
+
+Test runs never reach the player count.
+
 ## Counting players
 
 `js/counter.js` counts players with [GoatCounter](https://www.goatcounter.com), which uses no cookies and does not identify anyone. It is off until `COUNTER_CODE` in `js/config.js` holds a GoatCounter site code. The numbers are then at `https://<code>.goatcounter.com`:

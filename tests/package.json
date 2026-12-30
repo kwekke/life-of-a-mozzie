@@ -1,0 +1,7 @@
+{
+  "name": "mozzie-tests",
+  "private": true,
+  "description": "Plays the game in a real browser and fails if anything breaks",
+  "scripts": { "test": "node --test --test-reporter=spec play.test.js" },
+  "devDependencies": { "playwright": "1.63.0" }
+}
