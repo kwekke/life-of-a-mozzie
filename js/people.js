@@ -17,7 +17,7 @@ const LOOKS = {
   uncle: { clothes: () => ({ singlet: Bodies.cloth({ map: TEX.rib(), hemWidth: .007 }), shorts: Bodies.cloth({ map: TEX.pyjama(), hem: '#b9cfe0', hemWidth: .018 }) }), sleeve: 0, hem: .62 },
   auntie: { glasses: 'round', clothes: () => { const map = TEX.floral(); return { tee: Bodies.cloth({ map, wrap: .3, hemWidth: .012, hem: '#8e2746' }), shorts: Bodies.cloth({ map, wrap: .3, hemWidth: .012, hem: '#8e2746' }) }; }, sleeve: .55, hem: .86 },
   boy: { clothes: () => ({ tee: Bodies.cloth({ color: '#3f5a2c', hem: '#3f5a2c', hemWidth: .016 }), shorts: Bodies.cloth({ color: '#17181b', hem: '#17181b' }) }), sleeve: .62, hem: .72, glasses: 'square' },
-  girl: { clothes: () => ({ tee: Bodies.cloth({ color: '#f4f3ef', hem: '#f4f3ef', hemWidth: .016 }), shorts: Bodies.cloth({ map: TEX.sports('#1c2f6b', '#f7f6f1'), hem: '#f7f6f1', hemWidth: .007 }) }), sleeve: .66, hem: .6 }
+  girl: { clothes: () => ({ tee: Bodies.cloth({ color: '#f4f3ef', hem: '#f4f3ef', hemWidth: .016 }), shorts: Bodies.cloth({ map: TEX.sports('#1c2f6b', '#f7f6f1'), hem: '#f7f6f1', hemWidth: .007 }) }), sleeve: .66, hem: .74 }
 };
 
 const T_CRACK = .15; // seconds a snapped towel stays straight
