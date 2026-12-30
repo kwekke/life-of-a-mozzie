@@ -29,17 +29,15 @@ const TEX = {
   weave: (a, b, rep) => canvasTex(128, 128, (g, w, h) => {
     for (let x = 0; x < 16; x++) for (let y = 0; y < 16; y++) { g.fillStyle = (x + y) % 2 ? a : b; g.fillRect(x * 8, y * 8, 8, 8); g.fillStyle = 'rgba(0,0,0,.14)'; (x + y) % 2 ? g.fillRect(x * 8, y * 8 + 6, 8, 2) : g.fillRect(x * 8 + 6, y * 8, 2, 8); }
   }, rep),
-  skin: (base, dots) => canvasTex(512, 512, (g, w, h) => { g.fillStyle = base; g.fillRect(0, 0, w, h); speckle(g, w, h, 900, dots, 3, 16, .07); speckle(g, w, h, 5000, dots, .6, 1.5, .3); }, [2, 2]),
-  pores: () => { const t = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#999'; g.fillRect(0, 0, w, h); speckle(g, w, h, 1700, ['#444', '#666', '#ccc'], .8, 2.4, .6); }, [5, 9]); t.colorSpace = THREE.NoColorSpace; return t; },
   floral: () => canvasTex(512, 512, (g, w, h) => {
     g.fillStyle = '#b03a5b'; g.fillRect(0, 0, w, h);
     for (let i = 0; i < 46; i++) { const x = rnd(w), y = rnd(h), r = rnd(30, 14); g.fillStyle = pick(['#ffd9a0', '#fff1e4', '#f58f7c', '#6fb7a8']); for (let k = 0; k < 5; k++) { g.beginPath(); g.ellipse(x + Math.cos(k * 1.257) * r * .6, y + Math.sin(k * 1.257) * r * .6, r * .5, r * .34, k * 1.257, 0, 7); g.fill(); } g.fillStyle = '#7c1f3b'; g.beginPath(); g.arc(x, y, r * .2, 0, 7); g.fill(); }
-  }, [2, 1]),
-  stripes: () => canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#f0b429'; g.fillRect(0, 0, w, h); g.fillStyle = '#1f5d8c'; for (let y = 0; y < h; y += 64) g.fillRect(0, y, w, 28); }, [1, 1.6]),
-  hearts: () => canvasTex(256, 256, (g, w, h) => {
-    g.fillStyle = '#7ccfc4'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff6e8';
-    for (let i = 0; i < 32; i++) { const x = 32 + i % 4 * 64 + (i >> 2) % 2 * 32, y = 16 + (i >> 2) * 32; for (const u of [x, x - w]) { g.beginPath(); g.moveTo(u, y + 9); g.bezierCurveTo(u - 17, y - 3, u - 7, y - 14, u, y - 5); g.bezierCurveTo(u + 7, y - 14, u + 17, y - 3, u, y + 9); g.fill(); } }
-  }, [2, 1]),
+  }, [1, 1]),
+  // Drawn for clothes measured in metres: a tile is two centimetres here, twelve for the stripes
+  rib: () => canvasTex(128, 32, (g, w, h) => { g.fillStyle = '#f6f5f0'; g.fillRect(0, 0, w, h); for (let x = 0; x < w; x += 16) { const l = g.createLinearGradient(x, 0, x + 16, 0); l.addColorStop(0, '#cfcdc6'); l.addColorStop(.35, '#fbfaf6'); l.addColorStop(.75, '#f6f5f0'); l.addColorStop(1, '#cfcdc6'); g.fillStyle = l; g.fillRect(x, 0, 16, h); } }, [50, 50]),
+  pyjama: () => canvasTex(256, 64, (g, w, h) => { g.fillStyle = '#c9dcea'; g.fillRect(0, 0, w, h); for (let x = 0; x < w; x += 32) { g.fillStyle = '#2f5f9a'; g.fillRect(x, 0, 11, h); g.fillStyle = '#fff'; g.fillRect(x + 19, 0, 4, h); } }, [8.3, 8.3]),
+  // Running shorts with piping down the outside of each leg, which is at the edges of the picture
+  sports: (c, trim) => canvasTex(512, 16, (g, w, h) => { g.fillStyle = c; g.fillRect(0, 0, w, h); g.fillStyle = trim; for (const x of [0, w]) g.fillRect(x - 11, 0, 22, h); }, [1 / .5655, 1]),
   blob: () => canvasTex(128, 128, (g, w) => { const r = g.createRadialGradient(64, 64, 8, 64, 64, 64); r.addColorStop(0, 'rgba(30,18,10,.62)'); r.addColorStop(1, 'rgba(30,18,10,0)'); g.fillStyle = r; g.fillRect(0, 0, w, w); }),
   news: () => canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#e4dfd1'; g.fillRect(0, 0, w, h); g.fillStyle = '#2b2926'; g.fillRect(12, 14, 232, 26); g.fillRect(12, 50, 150, 12); g.fillStyle = '#8f8a80'; g.fillRect(172, 50, 72, 70); g.fillStyle = '#77736b'; for (let x = 12; x < 240; x += 80) for (let y = 72; y < 248; y += 7) if (x < 160 || y > 128) g.fillRect(x, y, 60 + rnd(10), 2.5); }),
   smoke: () => canvasTex(128, 128, (g, w) => { for (let i = 0; i < 26; i++) { const x = 64 + rnd(26, -26), y = 64 + rnd(26, -26), q = rnd(36, 16), r = g.createRadialGradient(x, y, 0, x, y, q); r.addColorStop(0, 'rgba(255,255,255,.22)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, w, w); } }),
