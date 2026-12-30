@@ -18,7 +18,7 @@ const LOOKS = {
   auntie: { skin: '#d6a27a', dots: ['#a8663f', '#f0c7a2', '#c27f56'], top: () => mat('#fff', { map: TEX.floral(), roughness: .9 }), shorts: () => mat('#fff', { map: TEX.floral(), roughness: .9 }), sleeve: .55, belly: .015, hair: 'perm', lips: '#b3243c' },
   boy: { skin: '#c98f63', dots: ['#8d532f', '#e6b287', '#b06c43'], top: () => mat('#fff', { map: TEX.greenTee(), roughness: .95 }), sleeves: () => mat('#fff', { map: TEX.plain('#3a5229'), roughness: .95 }), shorts: () => mat('#fff', { map: TEX.sports('#17181b', '#17181b'), roughness: .8 }), sleeve: .6, belly: 0, hair: 'crew' },
   // Shares the boy's body: only the clothes and hair are used
-  girl: { top: () => mat('#fff', { map: TEX.classTee(), roughness: .95 }), sleeves: () => mat('#fff', { map: TEX.plain('#ffc94d') }), shorts: () => mat('#fff', { map: TEX.sports('#1c2f6b', '#f7f6f1'), roughness: .6 }), hair: 'pigtails' }
+  girl: { top: () => mat('#fff', { map: TEX.classTee(), roughness: .95 }), sleeves: () => mat('#fff', { map: TEX.plain('#ffc94d') }), shorts: () => mat('#fff', { map: TEX.sports('#1c2f6b', '#f7f6f1'), roughness: .6 }), hair: 'ponytail' }
 };
 
 const T_CRACK = .15; // seconds a snapped towel stays straight
@@ -152,12 +152,14 @@ class Person {
       const f = mat('#15161a', { roughness: .3 }); for (const s of [-1, 1]) { const q = put(new THREE.TorusGeometry(.0205, .0032, 8, 4), f, s * .029, .014, .096, 1.12, .92); q.geometry.rotateZ(Math.PI / 4); const a = put(new THREE.CylinderGeometry(.0024, .0024, .1, 6), f, s * .068, .018, .047); a.rotation.x = Math.PI / 2; a.rotation.z = s * .35; } put(new THREE.CylinderGeometry(.0026, .0026, .018, 6), f, 0, .018, .097).rotation.z = Math.PI / 2;
     }
     if (L.hair === 'perm') for (let i = 0; i < 420; i++) { const v = V(rnd(1, -1), rnd(1, -.45), rnd(1, -1)).normalize(); if (v.z > .25 && v.y < .55 || Math.abs(v.x) > .8 && v.z > -.1 && v.y < .2) continue; const r = rnd(.024, .016); put(ball, hairM, v.x * .087, v.y * .122 + .004, v.z * .1, r, r, r); }
-    if (this.def.or && LOOKS[this.def.or.look].hair === 'pigtails') {
+    if (this.def.or && LOOKS[this.def.or.look].hair === 'ponytail') {
       into = this.outfits[1].hair; g.add(into); const tie = mat('#f0567d', { roughness: .5 });
       put(shape(1.08, (x, y, z) => y > (z > .35 ? .5 : z > -.15 ? .2 : -.5)), hairM, 0, .003, 0);
       fringe(9, .054, .064, .082, .0105);
-      // Tied high and to the back, clear of the ears, which can be bitten
-      for (const s of [-1, 1]) { put(new THREE.TorusGeometry(.013, .0065, 10, 20), tie, s * .078, .062, -.05).rotation.y = s * 1.2; [[.094, .06, .021], [.108, .044, .024], [.115, .022, .023], [.116, 0, .019], [.112, -.02, .013], [.107, -.034, .007]].forEach(([x, y, r]) => put(ball, hairM, s * x, y, -.056, r, r * 1.15, r)); }
+      // One tail, tied high at the back, clear of the ears, which can be bitten
+      put(new THREE.TorusGeometry(.017, .008, 10, 20), tie, 0, .072, -.092).rotation.x = -.75;
+      const tail = new THREE.CatmullRomCurve3([V(0, .066, -.082), V(0, .088, -.122), V(0, .062, -.158), V(0, .002, -.166), V(0, -.06, -.15), V(0, -.1, -.138)]);
+      for (let i = 0; i <= 22; i++) { const k = i / 22, p = tail.getPoint(k), r = .013 + .017 * Math.sin(Math.PI * Math.min(1, k * .8 + .12)) - .009 * k; put(ball, hairM, p.x, p.y, p.z, r * 1.1, r, r); }
     }
     into = g;
     if (L.glasses) { const f = mat('#2a2320', { roughness: .3 }); for (const s of [-1, 1]) { put(new THREE.TorusGeometry(.021, .0019, 8, 28), f, s * .029, .014, .095); const a = put(new THREE.CylinderGeometry(.0016, .0016, .1, 6), f, s * .067, .018, .046); a.rotation.x = Math.PI / 2; a.rotation.z = s * .35; } put(new THREE.CylinderGeometry(.0017, .0017, .017, 6), f, 0, .017, .096).rotation.z = Math.PI / 2; }
