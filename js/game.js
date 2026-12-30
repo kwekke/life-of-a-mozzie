@@ -70,7 +70,7 @@
   $('people').innerHTML = people.map(p => `<div><p>${p.name}<span></span></p><div class="bar"><i></i></div></div>`).join('');
   const rows = [...$('people').children].map(r => ({ r, n: r.querySelector('p').firstChild, s: r.querySelector('span'), i: r.querySelector('i') }));
   const bubs = people.map(p => { const b = document.createElement('p'); $('bubbles').append(b); return { b, p, t: 0 }; });
-  const say = (p, kind, force) => { const B = bubs.find(b => b.p === p); if (!force && G.time - p.said < 4) return; p.said = G.time; p.talk = 1.3; B.b.textContent = pick(LINES[kind]); B.t = 2.4; };
+  const say = (p, kind, force) => { const B = bubs.find(b => b.p === p); if (!force && G.time - p.said < 4) return; p.said = G.time; p.talk = 1.3; B.b.textContent = pick(p.voice[kind] || LINES[kind]); B.t = 2.4; };
   let best = 0; try { best = +localStorage.getItem('mozzie-best') || 0; } catch { }
   const showBest = () => $('best0').textContent = best ? `Your best: ${best.toLocaleString()}` : ''; showBest();
 

@@ -63,6 +63,7 @@ const WEAPONS = {
   spray: { label: 'Repellent', from: 9000, line: 'spray', starts: 'has the repellent. Stay out of the mist', state: 'has repellent', range: 1.7, windup: .65, burst: 1.1, rest: 2.4, strength: 1.1 }
 };
 
+// What anyone says, unless VOICES below has their own words for it
 const LINES = {
   doze: ['Zzz...', 'I just close my eyes a while...'],
   phone: ['Wah, this one damn funny.', 'Wait, wait, last one.'],
@@ -82,4 +83,58 @@ const LINES = {
   coil: ['Enough! Where is my mosquito coil?', 'Aiyah, I take out the coil already.'],
   coilLit: ['There. See how you fly now.', 'Smoke you out, then you know.'],
   kill: ['Got it!']
+};
+
+// Each person's own way of saying it, by look
+const VOICES = {
+  uncle: {
+    doze: ['Zzz... first prize... huat ah...', 'I never sleep. I rest my eyes only.'],
+    woken: ['Huh? Toto open already ah?', 'Oi! Who disturb me?'],
+    goldenOver: ['Wah, shiok. Good nap.', 'Eh, my kopi cold already.'],
+    notice: ['Eh, got mosquito ah?', 'Last time kampung also not so noisy.', 'Wah lau, drink kopi also cannot in peace.'],
+    bite: ['Wah lau eh, itchy sia!', 'Oi! My blood all kopi one, you know?'],
+    hunt: ['Stand up, stand up. Uncle settle.', 'You mosquito, I chope you already.', 'Tonight you die, mosquito.'],
+    miss: ['Wah lau, miss! Like my 4D.', 'So near! One number only!', 'Aiyah, last time I very fast one.'],
+    calm: ['Never mind lah. Drink kopi.', 'Gone already. Heng ah.'],
+    kill: ['Huat ah!', 'Settle. What number to buy?']
+  },
+  auntie: {
+    doze: ['Zzz... two dollar only... cheap...', 'I just close my eyes a while...'],
+    phone: ['Wah, this one got lobang!', 'I forward to the family group first.'],
+    woken: ['Aiyoh! Give me a heart attack!', 'Who? Who? What happen?'],
+    goldenOver: ['Alamak, my soup still on the fire!', 'Okay, enough. Eyes pain already.'],
+    notice: ['Aiyoh, who never close the window?', 'Got mosquito! Who never pour away the water?', 'I say already, always never listen.'],
+    bite: ['Aiyoh, so itchy! Where is my medicated oil?', 'Alamak! Later dengue then how?'],
+    hunt: ['You don\'t run ah, you!', 'Wait ah. You wait.', 'My house you also dare to come?'],
+    miss: ['Aiyoh! Run so fast for what?', 'Tsk! Wasted.', 'You come back here!'],
+    racket: ['Buy one, free one. Now can use.'],
+    calm: ['Never mind. I go and mop the floor.', 'Haiz. Every day like that.'],
+    kill: ['There! Now who mop the floor? Me lah.', 'Nah! Serve you right.']
+  },
+  boy: {
+    phone: ['Wait lah, last game before I book in!', 'Five more minutes. Promise.'],
+    woken: ['Walao! Make me lose!', 'Ow! Who poke me?'],
+    goldenOver: ['Sian. Tonight must book in.', 'Haiz, battery flat.'],
+    notice: ['Eh, bunk got mosquito, home also got mosquito.', 'Eh, what sound sia?'],
+    bite: ['Walao, worse than Tekong!', 'Wah, itchy sia!'],
+    hunt: ['Own time, own target, carry on!', 'Mosquito, you fall in now!'],
+    newspaper: ['Newspaper, load!'],
+    slipper: ['Slipper out!'],
+    miss: ['Bobo shooter, me.', 'Not counted, not counted!', 'Walao, lag sia!'],
+    calm: ['Okay, stand down.', 'Never mind. Carry on my game.'],
+    kill: ['Target down!', 'Ma! I kill the mosquito!']
+  },
+  girl: {
+    phone: ['Wait ah, last video. Really.', 'Shh, this part damn exciting.'],
+    woken: ['Eee! Something bite me!', 'Ma! Got insect!'],
+    goldenOver: ['Alamak, tomorrow got test!', 'Later Ma scold me.'],
+    notice: ['Ma! Got mosquito!', 'Eee, what is that sound?'],
+    bite: ['Eee! So itchy!', 'My leg! All mosquito bites already!'],
+    hunt: ['I not scared of you, okay!', 'I run 2.4 one, you think you can escape?'],
+    newspaper: ['This one is for art class. Now is for you.'],
+    slipper: ['Ma teach me this one.'],
+    miss: ['Not fair! You can fly!', 'Eh, don\'t run!'],
+    calm: ['Hmph. I ignore you.', 'Okay lah, friend friend.'],
+    kill: ['Yay! I got it!', 'Ma! See! I got it!']
+  }
 };

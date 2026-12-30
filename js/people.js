@@ -12,12 +12,13 @@ function ik(a, target, l1, l2, pole) {
   return [a.clone().addScaledVector(d, l1 * c).addScaledVector(p, l1 * s), a.clone().addScaledVector(d, L)];
 }
 
+// sleeves: only when they differ from the top. The clothes painted in js/textures.js have their front at the edges of the picture
 const LOOKS = {
-  uncle: { skin: '#b97f55', dots: ['#7a4527', '#d9a077', '#a05a38'], top: () => mat('#f2efe6', { roughness: .95 }), shorts: () => mat('#4a5a78', { roughness: .95 }), sleeve: 0, belly: .018, hair: 'bald', hairs: true, glasses: true },
-  auntie: { skin: '#d6a27a', dots: ['#a8663f', '#f0c7a2', '#c27f56'], top: () => mat('#fff', { map: TEX.floral(), roughness: .9 }), shorts: () => mat('#29303d', { roughness: .95 }), sleeve: .55, belly: .015, hair: 'perm' },
-  boy: { skin: '#c98f63', dots: ['#8d532f', '#e6b287', '#b06c43'], top: () => mat('#fff', { map: TEX.stripes(), roughness: .9 }), shorts: () => mat('#c43d32', { roughness: .95 }), sleeve: .6, belly: 0, hair: 'mop' },
+  uncle: { skin: '#b97f55', dots: ['#7a4527', '#d9a077', '#a05a38'], top: () => mat('#fff', { map: TEX.singlet('#b97f55'), roughness: .95 }), shorts: () => mat('#fff', { map: TEX.pyjama(), roughness: .95 }), sleeve: 0, belly: .034, hair: 'bald', hairs: true, glasses: true },
+  auntie: { skin: '#d6a27a', dots: ['#a8663f', '#f0c7a2', '#c27f56'], top: () => mat('#fff', { map: TEX.floral(), roughness: .9 }), shorts: () => mat('#fff', { map: TEX.floral(), roughness: .9 }), sleeve: .55, belly: .015, hair: 'perm', lips: '#b3243c' },
+  boy: { skin: '#c98f63', dots: ['#8d532f', '#e6b287', '#b06c43'], top: () => mat('#fff', { map: TEX.greenTee(), roughness: .95 }), sleeves: () => mat('#fff', { map: TEX.plain('#3a5229'), roughness: .95 }), shorts: () => mat('#fff', { map: TEX.sports('#17181b', '#17181b'), roughness: .8 }), sleeve: .6, belly: 0, hair: 'crew' },
   // Shares the boy's body: only the clothes and hair are used
-  girl: { top: () => mat('#fff', { map: TEX.hearts(), roughness: .9 }), shorts: () => mat('#5b4a9c', { roughness: .95 }), hair: 'pigtails' }
+  girl: { top: () => mat('#fff', { map: TEX.classTee(), roughness: .95 }), sleeves: () => mat('#fff', { map: TEX.plain('#ffc94d') }), shorts: () => mat('#fff', { map: TEX.sports('#1c2f6b', '#f7f6f1'), roughness: .6 }), hair: 'pigtails' }
 };
 
 const T_CRACK = .15; // seconds a snapped towel stays straight
@@ -28,13 +29,13 @@ class Person {
     const L = this.look = LOOKS[def.look];
     this.root = new THREE.Group(); this.root.scale.setScalar(def.scale); scene.add(this.root);
     this.skin = mat('#fff', { map: TEX.skin(L.skin, L.dots), bumpMap: TEX.pores(), bumpScale: 1.1, roughness: .58 });
-    this.top = L.top(); this.shorts = L.shorts(); this.zones = [];
+    this.top = L.top(); this.sleeves = L.sleeves ? L.sleeves() : this.top; this.shorts = L.shorts(); this.zones = [];
     // Everyone who can turn up in this seat. They share one body, so the bite zones never change
-    this.outfits = [def, def.or].filter(Boolean).map(o => { const l = LOOKS[o.look], own = l === L; return { name: o.name, map: own ? this.top.map : l.top().map, shorts: own ? this.shorts.color.clone() : l.shorts().color, hair: new THREE.Group() }; });
+    this.outfits = [def, def.or].filter(Boolean).map(o => { const l = LOOKS[o.look], own = l === L; return { name: o.name, voice: VOICES[o.look] || {}, map: own ? this.top.map : l.top().map, sleeves: l.sleeves && (own ? this.sleeves : l.sleeves()).map, shorts: own ? this.shorts.map : l.shorts().map, gear: new THREE.Group(), hair: new THREE.Group() }; });
     this.build(L); this.reset();
   }
 
-  wear(o) { this.name = o.name; this.top.map = o.map; this.shorts.color.copy(o.shorts); for (const x of this.outfits) x.hair.visible = x === o; }
+  wear(o) { this.name = o.name; this.voice = o.voice; this.top.map = o.map; this.shorts.map = o.shorts; if (o.sleeves) this.sleeves.map = o.sleeves; for (const x of this.outfits) x.hair.visible = x.gear.visible = x === o; }
 
   // A rounded, tapering limb along +y. It is also the shape the mosquito collides with and bites.
   limb(name, len, r1, r2, bulge, o = {}) {
@@ -66,7 +67,7 @@ class Person {
     this.arms = []; this.legs = [];
     for (const side of [-1, 1]) {
       const n = side < 0 ? 'right' : 'left';
-      const up = this.limb(n + ' upper arm', .27, .05, .038, .004, { side, cover: s, coverMat: this.top });
+      const up = this.limb(n + ' upper arm', .27, .05, .038, .004, { side, cover: s, coverMat: this.sleeves });
       const lo = this.limb(n + ' forearm', .235, .039, .026, .005, { side, hairs: L.hairs });
       const h = this.hand(side); this.arms.push({ side, up, lo, hand: h, pos: V(), swing: 0 });
       const th = this.limb(n + ' thigh', .42, .078, .056, .004, { side, cover: .72, coverMat: this.shorts });
@@ -77,13 +78,13 @@ class Person {
       for (let i = 0; i < 5; i++) { const t = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 10), this.skin); t.scale.set(.0095 - i * .0008, .02, .0095); t.position.set((i - 2) * .0135 * -side, .186 - i * .005, -.006); t.castShadow = true; ft.g.add(t); }
       this.legs.push({ side, th, sh, ft });
     }
-    this.buildHead(L);
+    this.buildHead(L); this.dress();
     // What they hold while they are calm
     const p = this.prop = new THREE.Group(); this.root.add(p);
     if (this.def.look !== 'uncle') {
       const w = this.def.look === 'boy' ? .17 : .075, h = this.def.look === 'boy' ? .08 : .15;
       p.add(new THREE.Mesh(new THREE.BoxGeometry(w, h, .01), mat('#17181c', { roughness: .3 }))); const c = new THREE.Mesh(new THREE.PlaneGeometry(w * .8, h * .88), new THREE.MeshBasicMaterial({ color: this.def.look === 'boy' ? '#7fe0c0' : '#ffe3ea' })); c.position.z = -.006; c.rotation.y = Math.PI; p.add(c);
-    }
+    } else p.add(Props.kopi());
     // The electric racket
     const r = this.racket = new THREE.Group(); r.visible = false; this.root.add(r);
     const rm = mat('#f2c200', { roughness: .35 }), wire = mat('#d9dee0', { metalness: .9, roughness: .3 });
@@ -102,6 +103,22 @@ class Person {
     c.traverse(o => o.castShadow = true); r.traverse(o => o.castShadow = true);
   }
 
+  // Small extras. Kept thin and off the bite spots, since the mosquito can't feel them
+  dress() {
+    const add = (g, geo, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; g.add(o); return o; };
+    const ring = (g, r, w, m, y, x = 0, z = 0) => { const o = add(g, new THREE.TorusGeometry(r, w, 10, 36), m, x, y, z); o.rotation.x = Math.PI / 2; return o; }, gold = () => mat('#e0a92e', { metalness: .85, roughness: .25 });
+    if (this.def.look === 'uncle') { this.scarf = Props.scarf(); this.torso.g.add(this.scarf); ring(this.arms[1].lo.g, .031, .0035, gold(), .212); const face = add(this.arms[1].lo.g, new THREE.CylinderGeometry(.015, .015, .007, 20), gold(), 0, .212, .034); face.rotation.x = Math.PI / 2; }
+    else if (this.def.look === 'auntie') {
+      ring(this.arms[1].lo.g, .036, .0055, mat('#3fa876', { roughness: .15 }), .2); ring(this.arms[0].lo.g, .031, .002, gold(), .205); ring(this.arms[0].lo.g, .032, .002, gold(), .197);
+      ring(this.neck.g, .06, .0026, gold(), .05).rotation.x = Math.PI / 2 + .25; add(this.torso.g, new THREE.SphereGeometry(.011, 16, 12), mat('#3fa876', { roughness: .15 }), 0, .43, .093).scale.z = .5;
+      for (const s of [-1, 1]) add(this.head, new THREE.SphereGeometry(.0045, 12, 10), gold(), s * .082, -.018, .004);
+    } else {
+      const g = this.outfits[0].gear, steel = mat('#c9ced1', { metalness: .85, roughness: .3 }); this.torso.g.add(g);
+      const p = [[-.062, .487, .04], [-.045, .455, .08], [-.02, .415, .1], [0, .385, .108], [.02, .415, .1], [.045, .455, .08], [.062, .487, .04]].map(a => V(...a)); add(g, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p), 40, .0017, 6), steel);
+      for (const s of [0, 1]) { const t = add(g, new THREE.CapsuleGeometry(.011, .016, 4, 14), steel, s * .009 - .004, .366 - s * .005, .115 + s * .003); t.scale.z = .12; t.rotation.z = s * .3 - .1; }
+    }
+  }
+
   hand(side) {
     const g = new THREE.Group(); this.root.add(g);
     const part = (geo, x, y, z, sx, sy, sz, rz = 0) => { const m = new THREE.Mesh(geo, this.skin); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.rotation.z = rz; m.castShadow = true; g.add(m); return m; };
@@ -115,7 +132,7 @@ class Person {
     const g = new THREE.Group(); this.root.add(g); this.head = g;
     const shape = (gr, f) => { const q = new THREE.SphereGeometry(1, 48, 36), p = q.attributes.position; for (let i = 0; i < p.count; i++) { let x = p.getX(i), y = p.getY(i), z = p.getZ(i); const jaw = y < 0 ? 1 + y * .27 : 1; z *= z > 0 ? 1 - .1 * Math.max(0, z - .6) : 1.06; p.setXYZ(i, x * .078 * jaw * gr, y * .112 * gr, z * .092 * (y < 0 ? 1 + y * .1 : 1) * gr); } if (f) { const ix = q.index.array, o = []; for (let i = 0; i < ix.length; i += 3) { let ok = true; for (let j = 0; j < 3; j++) { const v = ix[i + j]; if (!f(p.getX(v) / .078, p.getY(v) / .112, p.getZ(v) / .092)) ok = false; } if (ok) o.push(ix[i], ix[i + 1], ix[i + 2]); } q.setIndex(o); } q.computeVertexNormals(); return q; };
     let into = g; const put = (geo, m, x, y, z, sx = 1, sy = 1, sz = 1) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.castShadow = true; into.add(o); return o; };
-    const ball = new THREE.SphereGeometry(1, 20, 16), white = mat('#f7f2ea', { roughness: .15 }), dk = mat('#1b100b', { roughness: .1 }), hairM = mat(L.hair === 'bald' ? '#b9b4ab' : L.hair === 'perm' ? '#2b1a14' : '#15110f', { roughness: .8, side: THREE.DoubleSide });
+    const ball = new THREE.SphereGeometry(1, 20, 16), white = mat('#f7f2ea', { roughness: .15 }), dk = mat('#1b100b', { roughness: .1 }), hairM = mat(L.hair === 'bald' ? '#b9b4ab' : L.hair === 'perm' ? '#54231c' : '#15110f', { roughness: .8, side: THREE.DoubleSide });
     put(shape(1), this.skin, 0, 0, 0);
     put(ball, this.skin, 0, -.018, .092, .0165, .013, .015); put(ball, this.skin, 0, .004, .086, .009, .026, .011); for (const s of [-1, 1]) put(ball, this.skin, s * .012, -.021, .088, .009, .008, .009);
     this.lids = [];
@@ -125,20 +142,29 @@ class Person {
       const br = put(ball, hairM, s * .031, .04, .079, .018, .0032, .005); br.rotation.z = -s * .12; (this.brows ||= []).push(br);
       const ear = put(new THREE.TorusGeometry(.014, .0055, 10, 20), this.skin, s * .079, .003, -.004, .85, 1.35, 1); ear.rotation.y = s * 1.25; put(ball, this.skin, s * .076, .003, -.004, .005, .016, .011);
     }
-    const lip = mat('#96493c', { roughness: .5 }); this.mouth = put(ball, lip, 0, -.052, .08, .022, .0042, .008); put(ball, mat('#a85a49'), 0, -.058, .079, .017, .0045, .008);
+    const lip = mat(L.lips || '#96493c', { roughness: .5 }); this.mouth = put(ball, lip, 0, -.052, .08, .022, .0042, .008); put(ball, L.lips ? lip : mat('#a85a49'), 0, -.058, .079, .017, .0045, .008);
     into = this.outfits[0].hair; g.add(into);
-    if (L.hair === 'bald') put(shape(1.05, (x, y, z) => y < .52 && y > -.35 && z < .18 && !(Math.abs(x) > .7 && y < .15 && z > -.35)), hairM, 0, 0, 0);
-    if (L.hair === 'mop') { put(shape(1.1, (x, y, z) => y > (z > .35 ? .42 : z > -.15 ? .12 : -.5)), hairM, 0, .004, 0); for (let i = 0; i < 26; i++) { const a = rnd(3.5, -.35), f = put(ball, hairM, Math.cos(a) * .056, .075 + rnd(.02), .05 * Math.sin(a) + .005, .019, .014, .034); f.rotation.y = -a + 1.57; f.rotation.x = .5; } }
+    const fringe = (n, x, y, z, w) => { for (let i = 0; i < n; i++) { const u = (i - (n - 1) / 2) / ((n - 1) / 2), f = put(ball, hairM, u * x, y - u * u * .004, z - u * u * .026, w, .021, .008); f.rotation.set(-.35, u * .8, 0); } };
+    if (L.hair === 'bald') {
+      put(shape(1.05, (x, y, z) => y < .52 && y > -.35 && z < .18 && !(Math.abs(x) > .7 && y < .15 && z > -.35)), hairM, 0, 0, 0);
+      const strand = mat('#4b443d', { roughness: .6 }); // combed across the top
+      for (let i = 0; i < 9; i++) { const z = .036 - i * .0105, q = Math.sqrt(1 - (z / .097) ** 2), p = []; for (let k = 0; k <= 12; k++) { const a = lerp(.42, 2.75, k / 12); p.push(V(Math.cos(a) * .0795 * q, Math.sin(a) * .1145 * q, z + Math.sin(k * .5 + i) * .0022)); } put(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p), 24, .0026, 5), strand, 0, 0, 0); }
+      for (const s of [-1, 1]) put(ball, hairM, s * .012, -.0405, .087, .0145, .0042, .005).rotation.z = -s * .28; // moustache
+    }
+    if (L.hair === 'crew') {
+      put(shape(1.025, (x, y, z) => y > (z > .3 ? .56 : z > -.1 ? .22 : -.35)), mat('#1d1917', { roughness: 1, side: THREE.DoubleSide }), 0, 0, 0);
+      const f = mat('#15161a', { roughness: .3 }); for (const s of [-1, 1]) { const q = put(new THREE.TorusGeometry(.0205, .0032, 8, 4), f, s * .029, .014, .096, 1.12, .92); q.geometry.rotateZ(Math.PI / 4); const a = put(new THREE.CylinderGeometry(.0024, .0024, .1, 6), f, s * .068, .018, .047); a.rotation.x = Math.PI / 2; a.rotation.z = s * .35; } put(new THREE.CylinderGeometry(.0026, .0026, .018, 6), f, 0, .018, .097).rotation.z = Math.PI / 2;
+    }
     if (L.hair === 'perm') for (let i = 0; i < 420; i++) { const v = V(rnd(1, -1), rnd(1, -.45), rnd(1, -1)).normalize(); if (v.z > .25 && v.y < .55 || Math.abs(v.x) > .8 && v.z > -.1 && v.y < .2) continue; const r = rnd(.024, .016); put(ball, hairM, v.x * .087, v.y * .122 + .004, v.z * .1, r, r, r); }
     if (this.def.or && LOOKS[this.def.or.look].hair === 'pigtails') {
       into = this.outfits[1].hair; g.add(into); const tie = mat('#f0567d', { roughness: .5 });
       put(shape(1.08, (x, y, z) => y > (z > .35 ? .5 : z > -.15 ? .2 : -.5)), hairM, 0, .003, 0);
-      for (let i = 0; i < 9; i++) { const u = (i - 4) / 4, f = put(ball, hairM, u * .054, .064 - u * u * .004, .082 - u * u * .026, .0105, .021, .008); f.rotation.set(-.35, u * .8, 0); } // fringe
+      fringe(9, .054, .064, .082, .0105);
       // Tied high and to the back, clear of the ears, which can be bitten
       for (const s of [-1, 1]) { put(new THREE.TorusGeometry(.013, .0065, 10, 20), tie, s * .078, .062, -.05).rotation.y = s * 1.2; [[.094, .06, .021], [.108, .044, .024], [.115, .022, .023], [.116, 0, .019], [.112, -.02, .013], [.107, -.034, .007]].forEach(([x, y, r]) => put(ball, hairM, s * x, y, -.056, r, r * 1.15, r)); }
     }
     into = g;
-    if (L.glasses) { const f = mat('#2a2320', { roughness: .3 }); for (const s of [-1, 1]) { put(new THREE.TorusGeometry(.021, .0019, 8, 28), f, s * .029, .014, .095); const a = put(new THREE.CylinderGeometry(.0016, .0016, .1, 6), f, s * .067, .018, .046); a.rotation.x = Math.PI / 2; a.rotation.z = s * -.35; } put(new THREE.CylinderGeometry(.0017, .0017, .017, 6), f, 0, .017, .096).rotation.z = Math.PI / 2; }
+    if (L.glasses) { const f = mat('#2a2320', { roughness: .3 }); for (const s of [-1, 1]) { put(new THREE.TorusGeometry(.021, .0019, 8, 28), f, s * .029, .014, .095); const a = put(new THREE.CylinderGeometry(.0016, .0016, .1, 6), f, s * .067, .018, .046); a.rotation.x = Math.PI / 2; a.rotation.z = s * .35; } put(new THREE.CylinderGeometry(.0017, .0017, .017, 6), f, 0, .017, .096).rotation.z = Math.PI / 2; }
     // Head as a bite zone
     const hz = { name: 'cheek', person: this, g, len: .07, r: () => .083, off: -.04, skin: true, from: 0, blood: TUNE.zoneBlood, itch: spotOf('cheek').itch, wide: .95, deep: 1.08, side: 0 }; this.zones.push(hz);
     // Small, risky spots that stick out of it
@@ -253,13 +279,14 @@ class Person {
     for (const L of this.legs) {
       const x = L.side * .092, hip = V(x, py - .01, .01), ph = this.walk + (L.side > 0 ? Math.PI : 0), mv = Math.min(1, this.moving / .4 || 0) * s;
       const an = V(x + L.side * lerp(.03, .01, s), .055 + Math.max(0, Math.cos(ph)) * .07 * mv, lerp(boy ? .3 : .4, 0, s) + Math.sin(ph) * .17 * mv); if (boy && !this.st) an.y += Math.max(0, Math.sin(t * 6)) * .012 * (L.side > 0);
-      const [kn, an2] = ik(hip, an, .42, .4, V(L.side * .12, .5, 1)); this.place(L.th, hip, kn.clone().sub(hip).normalize()); this.place(L.sh, kn, an2.clone().sub(kn).normalize()); this.place(L.ft, an2.clone().add(V(0, -.018, -.03)), V(L.side * .15, -.04, 1).normalize());
+      const up1 = uncle && L.side > 0 ? 1 - smooth(clamp(this.st * 2.5, 0, 1)) : 0; if (up1) an.lerp(V(.17, seatY + .02, .27), up1); // one leg up on the seat
+      const [kn, an2] = ik(hip, an, .42, .4, V(L.side * (.12 + up1 * .5), .5 + up1, 1)); this.place(L.th, hip, kn.clone().sub(hip).normalize()); this.place(L.sh, kn, an2.clone().sub(kn).normalize()); this.place(L.ft, an2.clone().add(V(0, -.018, -.03)), V(L.side * .15, -.04, 1).normalize());
     }
     // Arms
-    const doze = this.golden?.kind === 'doze', calmProp = !doze && !A && this.st < .3 && this.sus < 55; this.prop.visible = calmProp && !uncle;
+    const doze = this.golden?.kind === 'doze', calmProp = !doze && !A && this.st < .3 && this.sus < 55; this.prop.visible = calmProp; if (this.scarf) this.scarf.visible = this.weapon !== 'towel';
     for (const a of this.arms) {
       const sh = at(.455, 0, 0).add(V(a.side * .168, 0, 0)), swing = Math.sin(this.walk + (a.side > 0 ? 0 : Math.PI)) * .14 * s * Math.min(1, this.moving || 0);
-      let w = V(a.side * .25, py - .02, .04 + swing).lerp(uncle ? V(a.side * (a.side > 0 ? .2 : .13), seatY + .12, .3) : boy ? V(a.side * .085, seatY + .22, .33) : a.side > 0 ? V(.06, seatY + .36, .3) : V(-.13, seatY + .27, .25), 1 - s), n = V(0, -1, 0), pole = V(a.side, -.7, -.35), rate = 9;
+      let w = V(a.side * .25, py - .02, .04 + swing).lerp(uncle ? a.side > 0 ? V(.24, seatY + .4, .3) : V(-.17, seatY + (calmProp ? .3 : .12), .3) : boy ? V(a.side * .085, seatY + .22, .33) : a.side > 0 ? V(.06, seatY + .36, .3) : V(-.13, seatY + .27, .25), 1 - s), n = V(0, -1, 0), pole = V(a.side, -.7, -.35), rate = 9;
       if (!uncle && !this.st && calmProp) { n = V(-a.side * .8, 0, -.5); w.y += Math.sin(t * 9 + a.side) * .003; }
       if (this.mode === 'hunt' && !A) { w = V(a.side * .22, py + .25 + Math.sin(t * 2 + a.side) * .03, .3); n = V(-a.side, 0, .2); }
       if (!A && this.sus > 45 && this.st < .3 && a.side < 0 && Math.sin(t * .9) > .2) { w = nb.clone().add(V(-.17 + Math.sin(t * 9) * .05, .13, .1)); n = V(1, 0, 0); } // waving at the ear
@@ -279,7 +306,7 @@ class Person {
         if (o === 'towel') { const d = V(0, -1, 0).applyQuaternion(a.hand.quaternion.clone().invert()); this.held.towel.rotation.y = Math.atan2(d.x, d.z); } // hangs downward
         this.can.position.copy(wr).addScaledVector(fd, .085).addScaledVector(z, .035); const aim = this.aim ? this.local(this.aim).sub(this.can.position) : V(0, 0, 1); this.can.rotation.set(-Math.atan2(aim.y, Math.hypot(aim.x, aim.z)) * .6, Math.atan2(aim.x, aim.z), 0, 'YXZ'); this.can.position.addScaledVector(V(0, 1, 0).applyQuaternion(this.can.quaternion), -.1); }
     }
-    if (this.prop.visible) { const a = this.arms[1].now, b = this.arms[0].now; this.prop.position.copy(boy ? a.clone().lerp(b, .5).add(V(0, .05, .06)) : a.clone().add(V(-.03, .1, .05))); this.prop.rotation.set(boy ? .7 : .35, 0, 0); }
+    if (this.prop.visible) { const a = this.arms[1].now, b = this.arms[0].now; this.prop.position.copy(uncle ? b.clone().add(V(0, -.012, .07)) : boy ? a.clone().lerp(b, .5).add(V(0, .05, .06)) : a.clone().add(V(-.03, .1, .05))); this.prop.rotation.set(uncle ? Math.sin(t * 1.1) * .06 : boy ? .7 : .35, 0, 0); }
     // Head: looks at the last place it heard you once suspicious
     let ly = Math.sin(t * .4) * .12, lx = uncle ? .0 : lerp(boy ? .5 : .35, 0, s);
     if (this.sus > 35 && this.heardAgo < 3) { const h = this.local(this.heard).sub(this.head.position); ly = clamp(Math.atan2(h.x, h.z), -1.25, 1.25); lx = clamp(-Math.atan2(h.y, Math.hypot(h.x, h.z)), -.7, .6); }
