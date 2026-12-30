@@ -31,11 +31,11 @@ class Person {
     this.skin = mat('#fff', { map: TEX.skin(L.skin, L.dots), bumpMap: TEX.pores(), bumpScale: 1.1, roughness: .58 });
     this.top = L.top(); this.sleeves = L.sleeves ? L.sleeves() : this.top; this.shorts = L.shorts(); this.zones = [];
     // Everyone who can turn up in this seat. They share one body, so the bite zones never change
-    this.outfits = [def, def.or].filter(Boolean).map(o => { const l = LOOKS[o.look], own = l === L; return { name: o.name, voice: VOICES[o.look] || {}, map: own ? this.top.map : l.top().map, sleeves: l.sleeves && (own ? this.sleeves : l.sleeves()).map, shorts: own ? this.shorts.map : l.shorts().map, gear: new THREE.Group(), hair: new THREE.Group() }; });
+    this.outfits = [def, def.or].filter(Boolean).map(o => { const l = LOOKS[o.look], own = l === L; return { name: o.name, voice: VOICES[o.look] || {}, map: own ? this.top.map : l.top().map, sleeves: l.sleeves && (own ? this.sleeves : l.sleeves()).map, shorts: own ? this.shorts.map : l.shorts().map, hair: new THREE.Group() }; });
     this.build(L); this.reset();
   }
 
-  wear(o) { this.name = o.name; this.voice = o.voice; this.top.map = o.map; this.shorts.map = o.shorts; if (o.sleeves) this.sleeves.map = o.sleeves; for (const x of this.outfits) x.hair.visible = x.gear.visible = x === o; }
+  wear(o) { this.name = o.name; this.voice = o.voice; this.top.map = o.map; this.shorts.map = o.shorts; if (o.sleeves) this.sleeves.map = o.sleeves; for (const x of this.outfits) x.hair.visible = x === o; }
 
   // A rounded, tapering limb along +y. It is also the shape the mosquito collides with and bites.
   limb(name, len, r1, r2, bulge, o = {}) {
@@ -112,10 +112,6 @@ class Person {
       ring(this.arms[1].lo.g, .036, .0055, mat('#3fa876', { roughness: .15 }), .2); ring(this.arms[0].lo.g, .031, .002, gold(), .205); ring(this.arms[0].lo.g, .032, .002, gold(), .197);
       ring(this.neck.g, .06, .0026, gold(), .05).rotation.x = Math.PI / 2 + .25; add(this.torso.g, new THREE.SphereGeometry(.011, 16, 12), mat('#3fa876', { roughness: .15 }), 0, .43, .093).scale.z = .5;
       for (const s of [-1, 1]) add(this.head, new THREE.SphereGeometry(.0045, 12, 10), gold(), s * .082, -.018, .004);
-    } else {
-      const g = this.outfits[0].gear, steel = mat('#c9ced1', { metalness: .85, roughness: .3 }); this.torso.g.add(g);
-      const p = [[-.062, .487, .04], [-.045, .455, .08], [-.02, .415, .1], [0, .385, .108], [.02, .415, .1], [.045, .455, .08], [.062, .487, .04]].map(a => V(...a)); add(g, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p), 40, .0017, 6), steel);
-      for (const s of [0, 1]) { const t = add(g, new THREE.CapsuleGeometry(.011, .016, 4, 14), steel, s * .009 - .004, .366 - s * .005, .115 + s * .003); t.scale.z = .12; t.rotation.z = s * .3 - .1; }
     }
   }
 
