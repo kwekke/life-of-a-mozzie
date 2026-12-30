@@ -22,12 +22,12 @@ const Props = {
     const p = geo.attributes.position; g.userData.flick = k => { for (let r = 0, y = 0, z = 0; r <= N; r++) { const row = N - r, a = (1 - k) * Math.min(1.6, r * .6); for (let c = 0; c < 5; c++) { const i = row * 5 + c, x = (c / 4 - .5); p.setXYZ(i, x * (.045 + .05 * r / N), y, z + Math.cos(x * 9) * .008); } y += Math.cos(a) * L / N; z += Math.sin(a) * L / N; } p.needsUpdate = true; geo.computeVertexNormals(); };
     g.userData.flick(0); return g;
   },
-  // Not for swatting: the same towel round the neck. Origin at the bottom of the back, +z is the front
-  scarf() {
+  // Not for swatting: the same towel round the neck. line: where it lies, from the nape down one side of the chest
+  scarf(line) {
     const g = new THREE.Group(), map = canvasTex(1024, 128, (c, w, h) => { c.fillStyle = '#f7f4ea'; c.fillRect(0, 0, w, h); c.fillStyle = '#cf2b22'; for (const x of [22, 44, w - 32, w - 54]) c.fillRect(x, 0, 10, h); c.font = '700 44px Georgia,serif'; c.textAlign = 'center'; for (const x of [215, w - 215]) c.fillText('Good Morning', x, 78); });
-    const V3 = (x, y, z) => new THREE.Vector3(x, y, z), half = [V3(0, .5, -.078), V3(.055, .497, -.06), V3(.088, .485, -.005), V3(.09, .455, .062), V3(.085, .4, .117), V3(.083, .33, .148), V3(.082, .25, .168), V3(.081, .19, .176)];
+    const V3 = (x, y, z) => new THREE.Vector3(x, y, z), half = line.map(p => V3(...p));
     const path = new THREE.CatmullRomCurve3([...half.slice(1).reverse().map(p => V3(-p.x, p.y, p.z)), ...half]), N = 60, pos = [], uv = [], ix = [];
-    for (let i = 0; i <= N; i++) { const u = i / N, p = path.getPointAt(u), t = path.getTangentAt(u), out = V3(p.x * .35, .02 + Math.max(0, p.y - .42) * 2, p.z).normalize(), side = t.clone().cross(out).normalize(), k = .034; for (let j = 0; j <= 4; j++) { const v = j / 4 - .5, q = p.clone().addScaledVector(side, v * 2 * k).addScaledVector(out, .004 + Math.cos(v * 9) * .004); pos.push(q.x, q.y, q.z); uv.push(u, 1 - j / 4); } }
+    for (let i = 0; i <= N; i++) { const u = i / N, p = path.getPointAt(u), t = path.getTangentAt(u), out = V3(p.x * .35, .02 + Math.max(0, p.y - half[0].y + .08) * 2, p.z).normalize(), side = t.clone().cross(out).normalize(), k = .034; for (let j = 0; j <= 4; j++) { const v = j / 4 - .5, q = p.clone().addScaledVector(side, v * 2 * k).addScaledVector(out, .002 + Math.cos(v * 9) * .004); pos.push(q.x, q.y, q.z); uv.push(u, 1 - j / 4); } }
     for (let i = 0; i < N; i++) for (let j = 0; j < 4; j++) { const a = i * 5 + j; ix.push(a, a + 5, a + 1, a + 1, a + 5, a + 6); }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(ix); geo.computeVertexNormals();
     const m = new THREE.Mesh(geo, mat('#fff', { map, roughness: .95, side: THREE.DoubleSide })); m.castShadow = true; g.add(m); return g;

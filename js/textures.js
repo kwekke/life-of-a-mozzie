@@ -32,19 +32,12 @@ const TEX = {
   floral: () => canvasTex(512, 512, (g, w, h) => {
     g.fillStyle = '#b03a5b'; g.fillRect(0, 0, w, h);
     for (let i = 0; i < 46; i++) { const x = rnd(w), y = rnd(h), r = rnd(30, 14); g.fillStyle = pick(['#ffd9a0', '#fff1e4', '#f58f7c', '#6fb7a8']); for (let k = 0; k < 5; k++) { g.beginPath(); g.ellipse(x + Math.cos(k * 1.257) * r * .6, y + Math.sin(k * 1.257) * r * .6, r * .5, r * .34, k * 1.257, 0, 7); g.fill(); } g.fillStyle = '#7c1f3b'; g.beginPath(); g.arc(x, y, r * .2, 0, 7); g.fill(); }
-  }, [2, 1]),
-  // Tops drawn to fit the body once around: the front is at the left and right edges, the back in the middle, the shoulders in the top quarter
-  singlet: skin => canvasTex(1024, 512, (g, w, h) => {
-    g.fillStyle = '#f4f2ea'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(120,115,100,.16)'; g.lineWidth = 2; for (let x = 0; x < w; x += 9) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
-    const hole = (x, y, rx, ry) => { g.fillStyle = skin; g.strokeStyle = '#d5d1c2'; g.lineWidth = 7; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill(); g.stroke(); };
-    for (const x of [256, 768]) hole(x, 40, 92, 118); for (const x of [0, w]) hole(x, 30, 100, 122); hole(512, 20, 100, 70); g.fillStyle = skin; g.fillRect(0, 0, w, 26);
-  }),
-  pyjama: () => canvasTex(256, 64, (g, w, h) => { g.fillStyle = '#c9dcea'; g.fillRect(0, 0, w, h); for (let x = 0; x < w; x += 32) { g.fillStyle = '#2f5f9a'; g.fillRect(x, 0, 11, h); g.fillStyle = '#fff'; g.fillRect(x + 19, 0, 4, h); } }, [2, 1]),
-  plain: c => canvasTex(8, 8, (g, w, h) => { g.fillStyle = c; g.fillRect(0, 0, w, h); }),
-  greenTee: () => canvasTex(1024, 512, (g, w, h) => { g.fillStyle = '#3a5229'; g.fillRect(0, 0, w, h); speckle(g, w, h, 1500, ['#2f4521', '#476233'], 1, 3, .25); g.fillStyle = '#0d1409'; g.textAlign = 'center'; g.font = '900 62px "Passion One",Arial Black,sans-serif'; for (const x of [0, w]) g.fillText('ARMY', x, 268); }),
-  classTee: () => canvasTex(1024, 512, (g, w, h) => { g.fillStyle = '#ffc94d'; g.fillRect(0, 0, w, h); g.textAlign = 'center'; for (const x of [0, w]) { g.fillStyle = '#d8343f'; g.font = '900 104px "Passion One",Arial Black,sans-serif'; g.fillText('4E2', x, 232); g.font = '700 27px sans-serif'; g.fillText('best class', x, 266); } }),
-  // Running shorts with piping down the sides and round the hem
-  sports: (c, trim) => canvasTex(512, 128, (g, w, h) => { g.fillStyle = c; g.fillRect(0, 0, w, h); g.fillStyle = trim; for (const x of [128, 384]) g.fillRect(x - 13, 0, 26, h); g.fillRect(0, 0, w, 9); }),
+  }, [1, 1]),
+  // Drawn for clothes measured in metres: a tile is two centimetres here, twelve for the stripes
+  rib: () => canvasTex(128, 32, (g, w, h) => { g.fillStyle = '#f6f5f0'; g.fillRect(0, 0, w, h); for (let x = 0; x < w; x += 16) { const l = g.createLinearGradient(x, 0, x + 16, 0); l.addColorStop(0, '#cfcdc6'); l.addColorStop(.35, '#fbfaf6'); l.addColorStop(.75, '#f6f5f0'); l.addColorStop(1, '#cfcdc6'); g.fillStyle = l; g.fillRect(x, 0, 16, h); } }, [50, 50]),
+  pyjama: () => canvasTex(256, 64, (g, w, h) => { g.fillStyle = '#c9dcea'; g.fillRect(0, 0, w, h); for (let x = 0; x < w; x += 32) { g.fillStyle = '#2f5f9a'; g.fillRect(x, 0, 11, h); g.fillStyle = '#fff'; g.fillRect(x + 19, 0, 4, h); } }, [8.3, 8.3]),
+  // Running shorts with piping down the outside of each leg, which is at the edges of the picture
+  sports: (c, trim) => canvasTex(512, 16, (g, w, h) => { g.fillStyle = c; g.fillRect(0, 0, w, h); g.fillStyle = trim; for (const x of [0, w]) g.fillRect(x - 11, 0, 22, h); }, [1 / .5655, 1]),
   blob: () => canvasTex(128, 128, (g, w) => { const r = g.createRadialGradient(64, 64, 8, 64, 64, 64); r.addColorStop(0, 'rgba(30,18,10,.62)'); r.addColorStop(1, 'rgba(30,18,10,0)'); g.fillStyle = r; g.fillRect(0, 0, w, w); }),
   news: () => canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#e4dfd1'; g.fillRect(0, 0, w, h); g.fillStyle = '#2b2926'; g.fillRect(12, 14, 232, 26); g.fillRect(12, 50, 150, 12); g.fillStyle = '#8f8a80'; g.fillRect(172, 50, 72, 70); g.fillStyle = '#77736b'; for (let x = 12; x < 240; x += 80) for (let y = 72; y < 248; y += 7) if (x < 160 || y > 128) g.fillRect(x, y, 60 + rnd(10), 2.5); }),
   smoke: () => canvasTex(128, 128, (g, w) => { for (let i = 0; i < 26; i++) { const x = 64 + rnd(26, -26), y = 64 + rnd(26, -26), q = rnd(36, 16), r = g.createRadialGradient(x, y, 0, x, y, q); r.addColorStop(0, 'rgba(255,255,255,.22)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, w, w); } }),
